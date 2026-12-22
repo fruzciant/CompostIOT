@@ -54,6 +54,26 @@ void test_ph_no_sensor_and_limits() {
   TEST_ASSERT_FALSE(ciot_ph_from_sensor_v(0.06f, low, &ph));  // 2.47
 }
 
+// Curva de esp_adc_cal para ADC1 a 11 dB con Vref 1100 mV (coeficientes de ESP-IDF v4.4).
+static float esp_adc_cal_v(int raw) { return (1100.0f * 196602.0f / 4096.0f / 65536.0f * raw + 142.0f) / 1000.0f; }
+
+static bool ph_from_raw(int raw, float *ph) {
+  float v = ciot_adc_v_or_zero(raw, esp_adc_cal_v(raw));
+  return ciot_ph_from_sensor_v(ciot_divider_source_v(v, DIVIDER_10K_15K), FACTORY, ph);
+}
+
+void test_ph_disconnected_through_adc() {
+  float ph = -1;
+  // Sonda desconectada: R3 lleva IO39 a 0 V (crudo ~0, con algo de ruido) -> NA, no pH 3.28
+  TEST_ASSERT_FALSE(ph_from_raw(0, &ph));
+  TEST_ASSERT_FALSE(ph_from_raw(CIOT_ADC_RAW_FLOOR - 1, &ph));
+  // Lecturas reales: pH 4 y pH 7 (0.5 V y 2.0 V en IO39)
+  TEST_ASSERT_TRUE(ph_from_raw(445, &ph));
+  TEST_ASSERT_FLOAT_WITHIN(0.02f, 4.0f, ph);
+  TEST_ASSERT_TRUE(ph_from_raw(2307, &ph));
+  TEST_ASSERT_FLOAT_WITHIN(0.02f, 7.0f, ph);
+}
+
 void test_ph_two_point_calibration() {
   CiotPhLine line;
   // Puntos ideales de fábrica: buffer 4.01 -> 0.8417 V, buffer 6.86 -> 3.2167 V
@@ -118,6 +138,7 @@ int main() {
   RUN_TEST(test_divider_10k_15k);
   RUN_TEST(test_ph_factory_line);
   RUN_TEST(test_ph_no_sensor_and_limits);
+  RUN_TEST(test_ph_disconnected_through_adc);
   RUN_TEST(test_ph_two_point_calibration);
   RUN_TEST(test_humidity_resistive);
   RUN_TEST(test_battery_cutoff);

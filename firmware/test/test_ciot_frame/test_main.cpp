@@ -164,6 +164,21 @@ void test_ingest_json() {
   TEST_ASSERT_EQUAL_UINT(0, ciot_build_ingest_json(b, -101, json, 40));  // no cabe
 }
 
+void test_ingest_json_age() {
+  char json[270];
+  CiotReading r = make("NODO-01", 142, 58.4, 54.2);
+  TEST_ASSERT_TRUE(ciot_build_ingest_json(r, -78, json, sizeof(json), 4800) > 0);
+  TEST_ASSERT_NOT_NULL(strstr(json, "\"seq\":142,\"age_s\":4800}"));
+  // El caso más largo cabe en el búfer del receptor
+  CiotReading m = make("NODO-01", 65535, -10.5, 100.0);
+  memset(m.node_id, 'N', CIOT_NODE_ID_MAX);
+  m.node_id[CIOT_NODE_ID_MAX] = '\0';
+  m.has_ph = m.on_battery = m.has_batt = true;
+  m.ph = 14.0;
+  m.batt_v = 4.20;
+  TEST_ASSERT_TRUE(ciot_build_ingest_json(m, -164, json, sizeof(json), 4294967L) > 0);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_crc_check_value);
@@ -174,5 +189,6 @@ int main() {
   RUN_TEST(test_parse_roundtrip);
   RUN_TEST(test_parse_rejects);
   RUN_TEST(test_ingest_json);
+  RUN_TEST(test_ingest_json_age);
   return UNITY_END();
 }

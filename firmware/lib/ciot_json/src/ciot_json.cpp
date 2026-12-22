@@ -4,7 +4,7 @@
 #include <ArduinoJson.h>
 #include <stdio.h>
 
-size_t ciot_build_ingest_json(const CiotReading &r, int rssi, char *out, size_t out_size) {
+size_t ciot_build_ingest_json(const CiotReading &r, int rssi, char *out, size_t out_size, long age_s) {
   // Se formatean los números como texto con la misma precisión de la trama
   // para que el backend reciba exactamente 58.4 y no 58.40000153.
   char temp[16], hum[16], ph[16], batt[16];
@@ -30,6 +30,7 @@ size_t ciot_build_ingest_json(const CiotReading &r, int rssi, char *out, size_t 
   }
   doc["rssi"] = rssi;
   doc["seq"] = r.seq;
+  if (age_s >= 0) doc["age_s"] = age_s;
 
   if (measureJson(doc) + 1 > out_size) return 0;
   return serializeJson(doc, out, out_size);

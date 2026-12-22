@@ -143,7 +143,7 @@ Esto es lo que hay que tener a mano antes de imprimir. Los tornillos son de ferr
     ([LILYGO T3 V1.6.1 (TTGO LoRa32 V2.1_1.6) 433 MHz, CH9102F, con antena y tira de pines], [2], [Ambos]),
     ([Placa perforada 3 × 7 cm (o media de 5 × 7 cortada a 30 mm)], [1], [Emisor]),
     ([Módulo reductor LM2596 (43 × 21 mm) o MP1584 (22 × 17 mm)], [1], [Emisor]),
-    ([Diodo Schottky 1N5819], [1], [Emisor]),
+    ([Diodo Schottky 1N5819], [2], [Emisor]),
     ([Resistencias de 1/4 W: 4.7 kΩ, 10 kΩ y 15 kΩ], [1 c/u], [Emisor]),
     ([Borneras KF301 paso 5 mm: una de 4 polos, una de 2 y una de 3], [3], [Emisor]),
     ([Cables Dupont hembra-hembra de 10–20 cm y tira de pines macho de 2.54 mm], [12], [Emisor]),
@@ -388,7 +388,7 @@ El emisor se alimenta con un adaptador de 12 V porque el sensor de pH necesita m
 
 == Placa de conexiones
 
-#paso([Soldar la placa], items: ("1 × placa 7 × 3 cm", "R1 4.7 kΩ · R2 10 kΩ · R3 15 kΩ", "D1 1N5819", "J1 4 polos · J2 2 · J3 3", "H1 7 pines · H2 3 pines"))[
+#paso([Soldar la placa], items: ("1 × placa 7 × 3 cm", "R1 4.7 kΩ · R2 10 kΩ · R3 15 kΩ", "D1 y D2 1N5819", "J1 4 polos · J2 2 · J3 3", "H1 7 pines · H2 3 pines"))[
   Suelda las borneras sobre el borde largo inferior en el orden J1, J2, J3, el mismo de los agujeros #val[pH], #val[12V] y #val[T], con la boca de los cables hacia abajo. H1 va en el borde derecho.
 ]
 
@@ -396,6 +396,7 @@ El emisor se alimenta con un adaptador de 12 V porque el sensor de pH necesita m
 
 + Une los rieles con hilo desnudo por la cara de soldadura: 12V (café), 5V (rojo), 3V3 (naranja) y GND (negro).
 + D1 va con la banda hacia el riel de 5V.
++ D2 va entre J2 + y el riel de 12V, con la banda hacia el riel. Si conectas el adaptador al revés, no deja pasar corriente.
 + R2 y R3 bajan la señal del pH de 0–5 V a 0–3 V, que es lo que admite la entrada IO39.
 + R1 va entre DQ y 3V3. Sin ella el DS18B20 lee −127 °C.
 + H2 alimenta el comparador del higrómetro desde IO12: el firmware lo enciende 0.1 s antes de cada medida y lo apaga después.
@@ -673,7 +674,7 @@ Se imprimen tal como vienen los STL, sin soportes y con los mismos ajustes de la
 
 #block(breakable: false)[
   #paso([Placa de módulos], items: ("1 × E8", "placa de conexiones", "1 × LM393", "4 × M2×6 · 5 × M3×6"))[
-    Arma E8 como E4 (parte 5), pero sin reductor ni D1. La placa de conexiones es la misma: J1 y J2 quedan libres. Pasa el cable JST por la ventana grande de la placa y atornilla E8 sobre las cuatro columnas con 4 M3 × 6.
+    Arma E8 como E4 (parte 5), pero sin reductor, D1 ni D2. La placa de conexiones es la misma: J1 y J2 quedan libres. Pasa el cable JST por la ventana grande de la placa y atornilla E8 sobre las cuatro columnas con 4 M3 × 6.
   ]
   #figure(image(A("paso_b2_placa"), width: 76%), caption: [La placa de módulos E8 queda sobre columnas de 21 mm, encima de las baterías.])
 ]
@@ -786,7 +787,7 @@ El CWT-Soil-PH-V5 sale calibrado de fábrica: entrega 0 V a pH 3 y 5 V a pH 9, e
 
 #tabla(columns: (auto, 1fr), headers: ("Síntoma", "Qué revisar"), rows: (
   ([Pantalla negra], [Interruptor lateral en ON; cable USB de datos; en el monitor aparece #val[\# OLED no detectada].]),
-  ([La TTGO no enciende con 12 V], [Reductor sin ajustar o D1 al revés: en el riel 5V deben medirse unos 4.9 V.]),
+  ([La TTGO no enciende con 12 V], [Adaptador al revés (D2 lo bloquea), D1 o D2 al revés, o reductor sin ajustar: en el riel 5V deben medirse unos 4.9 V.]),
   ([#val[T ERROR] o −127 °C], [Falta R1 (4.7 kΩ entre DQ y 3V3) o el cable amarillo no está en IO4.]),
   ([Humedad fija en 0 % o 100 %], [Cable morado (IO12) suelto, horquilla sin conectar al LM393 u horquilla corroída.]),
   ([#val[pH --]], [Sin 12 V, hilo amarillo fuera de J1 o divisor R2/R3 mal soldado.]),

@@ -4,6 +4,8 @@
 
 #include <Arduino.h>
 
+#include "ciot_frame.h"
+
 enum UplinkState {
   UPLINK_DISABLED,   // sin WIFI_SSID en secrets.h
   UPLINK_NO_WIFI,    // configurado pero sin conexión
@@ -15,8 +17,9 @@ enum UplinkState {
 
 bool uplink_enabled();
 void uplink_begin();
-// Encola el JSON (copia). Nunca bloquea; si la cola está llena descarta la lectura más antigua.
-void uplink_enqueue(const char *json);
+// Encola la lectura recién recibida (copia). Nunca bloquea; si la cola está llena descarta la más
+// antigua. El JSON se arma en cada intento, con la antigüedad que la lectura tenga entonces.
+void uplink_enqueue(const CiotReading &reading, int rssi);
 UplinkState uplink_state();
 int uplink_last_http_code();
 int uplink_pending();

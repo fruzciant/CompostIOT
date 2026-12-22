@@ -67,14 +67,16 @@ static int average_raw(uint8_t pin, int samples) {
   return static_cast<int>(sum / static_cast<uint32_t>(samples));
 }
 
-// analogReadMilliVolts usa la calibración de fábrica (eFuse) del ADC.
+// analogReadMilliVolts usa la calibración de fábrica (eFuse) del ADC, pero nunca baja de ~0.14 V:
+// el promedio crudo dice si de verdad hay señal (ver ciot_adc_v_or_zero).
 static float average_volts(uint8_t pin, int samples) {
+  int raw = average_raw(pin, samples);
   uint32_t sum = 0;
   for (int i = 0; i < samples; i++) {
     sum += analogReadMilliVolts(pin);
     delayMicroseconds(200);
   }
-  return static_cast<float>(sum) / static_cast<float>(samples) / 1000.0f;
+  return ciot_adc_v_or_zero(raw, static_cast<float>(sum) / static_cast<float>(samples) / 1000.0f);
 }
 
 #if POWER_BATTERY

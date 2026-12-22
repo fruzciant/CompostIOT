@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -25,6 +27,7 @@ type Server struct {
 	store  *db.Store
 	mux    *http.ServeMux
 	broker *eventBroker
+	logins *loginLimiter
 }
 
 func NewServer(cfg config.Config, store *db.Store) *Server {
@@ -33,6 +36,7 @@ func NewServer(cfg config.Config, store *db.Store) *Server {
 		store:  store,
 		mux:    http.NewServeMux(),
 		broker: newEventBroker(),
+		logins: newLoginLimiter(),
 	}
 	s.registerRoutes()
 	return s
@@ -182,6 +186,17 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "MISSING_FIELDS", "Debe ingresar usuario y contraseña")
 		return
 	}
+	if len(req.Username) > 100 {
+		writeError(w, http.StatusUnauthorized, "INVALID_CREDENTIALS", "Usuario o contraseña incorrectos")
+		return
+	}
+	origin := clientOrigin(r)
+	if wait := s.logins.begin(origin, req.Username); wait > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
+		writeError(w, http.StatusTooManyRequests, "TOO_MANY_ATTEMPTS",
+			fmt.Sprintf("Demasiados intentos fallidos. Espera %d min e inténtalo de nuevo.", int(wait.Minutes())+1))
+		return
+	}
 
 	var u UserDTO
 	var hash string
@@ -193,6 +208,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "INVALID_CREDENTIALS", "Usuario o contraseña incorrectos")
 		return
 	}
+	s.logins.success(origin, req.Username)
 	u.Active = active == 1
 
 	token, err := auth.GenerateToken(s.cfg.JWTSecret, u.ID, u.Username, u.Role, s.cfg.TokenTTL)
@@ -761,7 +777,16 @@ type readingInput struct {
 	RSSI         *int     `json:"rssi"`
 	Seq          *int     `json:"seq"`
 	RecordedAt   string   `json:"recorded_at"`
+	// Segundos desde la medición, para gateways sin reloj. Se ignora si llega recorded_at.
+	AgeS *int64 `json:"age_s"`
 }
+
+const (
+	maxReadingAge = 30 * 24 * time.Hour
+	// Un reintento trae el mismo seq y los mismos valores con segundos de diferencia. No basta con
+	// seq: se reinicia al borrar la memoria del nodo o al relanzar el simulador.
+	duplicateWindow = 10 * time.Minute
+)
 
 func (s *Server) handleCreateManualReading(w http.ResponseWriter, r *http.Request) {
 	pileID, err := parseID(r.PathValue("id"))
@@ -840,7 +865,8 @@ func (s *Server) saveReadingForPile(w http.ResponseWriter, p PileDTO, req readin
 		powerSource = "mains"
 	}
 
-	recordedAt := time.Now().UTC()
+	receivedAt := time.Now().UTC()
+	recordedAt := receivedAt
 	if strings.TrimSpace(req.RecordedAt) != "" {
 		parsed, err := time.Parse(time.RFC3339, req.RecordedAt)
 		if err != nil {
@@ -848,15 +874,22 @@ func (s *Server) saveReadingForPile(w http.ResponseWriter, p PileDTO, req readin
 			return
 		}
 		recordedAt = parsed.UTC()
+	} else if req.AgeS != nil {
+		if *req.AgeS < 0 || *req.AgeS > int64(maxReadingAge/time.Second) {
+			writeError(w, http.StatusBadRequest, "INVALID_AGE", "age_s debe estar entre 0 y 2592000 (30 días)")
+			return
+		}
+		recordedAt = receivedAt.Add(-time.Duration(*req.AgeS) * time.Second)
 	}
 
-	// Evaluar fase incluyendo la nueva medición
+	// Evaluar fase incluyendo la nueva medición, en el lugar que le corresponde por fecha
 	samples, err := s.getSamplesForPile(p.ID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "DB_ERROR", "Error obteniendo historial de la pila")
 		return
 	}
-	samples = append(samples, compost.ReadingSample{
+	pos := sort.Search(len(samples), func(i int) bool { return samples[i].RecordedAt.After(recordedAt) })
+	samples = slices.Insert(samples, pos, compost.ReadingSample{
 		TemperatureC: *req.TemperatureC,
 		HumidityPct:  *req.HumidityPct,
 		PH:           req.PH,
@@ -865,15 +898,26 @@ func (s *Server) saveReadingForPile(w http.ResponseWriter, p PileDTO, req readin
 		RecordedAt:   recordedAt,
 	})
 	startedAt, _ := time.Parse(time.RFC3339, p.StartedAt)
-	eval := compost.Evaluate(startedAt, samples, p.Status, recordedAt)
+	// La lectura guarda la fase de su momento; la respuesta lleva el estado actual de la pila.
+	phaseThen := compost.Evaluate(startedAt, samples[:pos+1], p.Status, recordedAt).Phase.Code
+	eval := compost.Evaluate(startedAt, samples, p.Status, receivedAt)
 
 	recStr := recordedAt.Format(time.RFC3339)
-	res, err := s.store.DB.Exec(`INSERT INTO readings (pile_id, temperature_c, humidity_pct, ph, phase, power_source, battery_v, rssi, seq, recorded_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		p.ID, *req.TemperatureC, *req.HumidityPct, req.PH, string(eval.Phase.Code),
-		powerSource, req.BatteryV, req.RSSI, req.Seq, recStr)
+	// Comprobar e insertar en una sola sentencia: el reintento puede llegar mientras se atiende el original.
+	const sameReading = `pile_id = ? AND seq = ? AND temperature_c = ? AND humidity_pct = ? AND ph IS ? AND battery_v IS ?
+		AND recorded_at BETWEEN ? AND ?`
+	sameArgs := []any{p.ID, req.Seq, *req.TemperatureC, *req.HumidityPct, req.PH, req.BatteryV,
+		recordedAt.Add(-duplicateWindow).Format(time.RFC3339), recordedAt.Add(duplicateWindow).Format(time.RFC3339)}
+	res, err := s.store.DB.Exec(`INSERT INTO readings (pile_id, temperature_c, humidity_pct, ph, phase, power_source, battery_v, rssi, seq, recorded_at, received_at)
+		SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM readings WHERE `+sameReading+`)`,
+		append([]any{p.ID, *req.TemperatureC, *req.HumidityPct, req.PH, string(phaseThen),
+			powerSource, req.BatteryV, req.RSSI, req.Seq, recStr, receivedAt.Format(time.RFC3339)}, sameArgs...)...)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "DB_ERROR", "Error guardando lectura")
+		return
+	}
+	if n, err := res.RowsAffected(); err == nil && n == 0 {
+		s.writeDuplicate(w, p, sameReading, sameArgs)
 		return
 	}
 	id, _ := res.LastInsertId()
@@ -891,7 +935,7 @@ func (s *Server) saveReadingForPile(w http.ResponseWriter, p PileDTO, req readin
 		TemperatureC: *req.TemperatureC,
 		HumidityPct:  *req.HumidityPct,
 		PH:           req.PH,
-		Phase:        string(eval.Phase.Code),
+		Phase:        string(phaseThen),
 		PowerSource:  powerSource,
 		BatteryV:     req.BatteryV,
 		RSSI:         req.RSSI,
@@ -909,6 +953,26 @@ func (s *Server) saveReadingForPile(w http.ResponseWriter, p PileDTO, req readin
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"reading":    saved,
 		"evaluation": eval,
+	})
+}
+
+// writeDuplicate responde 200 con la lectura ya guardada, para que el gateway deje de reintentar.
+func (s *Server) writeDuplicate(w http.ResponseWriter, p PileDTO, where string, args []any) {
+	stored, err := scanReadingRow(s.store.DB.QueryRow(`SELECT id, pile_id, temperature_c, humidity_pct, ph, phase, power_source, battery_v, rssi, seq, recorded_at
+		FROM readings WHERE `+where+` ORDER BY id ASC LIMIT 1`, args...))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "DB_ERROR", "Error consultando la lectura repetida")
+		return
+	}
+	enriched, err := s.enrichPile(p, time.Now().UTC())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "DB_ERROR", "Error evaluando la pila")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"reading":    stored,
+		"evaluation": enriched.Evaluation,
+		"duplicate":  true,
 	})
 }
 
@@ -1096,7 +1160,7 @@ func (s *Server) handleSyncSnapshot(w http.ResponseWriter, r *http.Request) {
 	if sinceStr != "" {
 		if t, err := time.Parse(time.RFC3339, sinceStr); err == nil {
 			readingRows, err = s.store.DB.Query(`SELECT id, pile_id, temperature_c, humidity_pct, ph, phase, power_source, battery_v, rssi, seq, recorded_at
-				FROM readings WHERE recorded_at >= ? ORDER BY recorded_at ASC, id ASC LIMIT 5000`, t.UTC().Format(time.RFC3339))
+				FROM readings WHERE received_at >= ? ORDER BY recorded_at ASC, id ASC LIMIT 5000`, t.UTC().Format(time.RFC3339))
 		}
 	}
 	if readingRows == nil {

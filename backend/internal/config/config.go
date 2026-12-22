@@ -17,9 +17,11 @@ type Config struct {
 	WebDir     string
 	TokenTTL   time.Duration
 	SeedDemo   bool
+	// Contraseña del primer administrador (vacía: se genera una y se muestra en el registro)
+	AdminPassword string
 }
 
-func Load() Config {
+func Load() (Config, error) {
 	cfg := Config{
 		Port:       envOrDefault("COMPOST_PORT", "8080"),
 		DBPath:     envOrDefault("COMPOST_DB_PATH", "./compostiot.db"),
@@ -28,6 +30,8 @@ func Load() Config {
 		WebDir:     envOrDefault("COMPOST_WEB_DIR", autoDetectWebDir()),
 		TokenTTL:   24 * time.Hour,
 		SeedDemo:   envBool("COMPOST_SEED_DEMO", false),
+
+		AdminPassword: os.Getenv("COMPOST_ADMIN_PASSWORD"),
 	}
 
 	if ttlHours := os.Getenv("COMPOST_TOKEN_TTL_HOURS"); ttlHours != "" {
@@ -43,19 +47,20 @@ func Load() Config {
 	flag.BoolVar(&cfg.SeedDemo, "seed-demo", cfg.SeedDemo, "Cargar pilas y lecturas de demostración si la BD está vacía")
 	flag.Parse()
 
-	if cfg.JWTSecret == "" {
-		// Clave persistente por defecto para entorno local si el usuario no definió COMPOST_JWT_SECRET.
-		// En producción/nube se debe configurar COMPOST_JWT_SECRET explícitamente.
-		cfg.JWTSecret = envOrDefault("COMPOST_FALLBACK_SECRET", "compostiot-local-dev-secret-change-in-prod")
+	secret, err := resolveJWTSecret(cfg.JWTSecret, cfg.DBPath)
+	if err != nil {
+		return Config{}, err
 	}
-
-	return cfg
+	cfg.JWTSecret = secret
+	return cfg, nil
 }
 
-func RandomSecret() string {
+func randomSecret() (string, error) {
 	b := make([]byte, 32)
-	_, _ = rand.Read(b)
-	return hex.EncodeToString(b)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
 }
 
 func envOrDefault(key, fallback string) string {

@@ -19,7 +19,7 @@ cd backend
 
 ## 2. Despliegue en Nube (Podman o Docker) para Laboratorios Remotos
 
-1. Copia el archivo de variables y define un secreto JWT seguro:
+1. Copia el archivo de variables y escribe en `COMPOST_ADMIN_PASSWORD` la contraseña inicial de `instructor`:
    ```bash
    cd deploy
    cp .env.example .env
@@ -29,6 +29,10 @@ cd backend
    podman compose -f compose.yml up -d --build
    # o con Docker:
    docker compose -f compose.yml up -d --build
+   ```
+   Si dejaste la contraseña vacía, búscala en el registro (solo se muestra la primera vez):
+   ```bash
+   docker compose -f compose.yml logs compostiot | grep SEGURIDAD
    ```
 3. Con dominio propio y **HTTPS automático (Let's Encrypt via Caddy)**:
    ```bash

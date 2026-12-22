@@ -15,13 +15,15 @@ import (
 	"github.com/compostiot/backend/internal/db"
 )
 
+const testAdminPassword = "clave-admin-de-prueba"
+
 func setupTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	store, err := db.Open(":memory:")
 	if err != nil {
 		t.Fatalf("error abriendo sqlite en memoria: %v", err)
 	}
-	if err := store.SeedDefaults(false); err != nil {
+	if err := store.SeedDefaults(false, testAdminPassword); err != nil {
 		t.Fatalf("error sembrando defaults: %v", err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
@@ -96,7 +98,14 @@ func TestFullWorkflowEndToEnd(t *testing.T) {
 	resp.Body.Close()
 
 	// 2. Login admin y aprendiz
-	adminToken := login(t, ts.URL, "instructor", "compost2026")
+	adminToken := login(t, ts.URL, "instructor", testAdminPassword)
+	resp = doJSON(t, http.MethodPost, ts.URL+"/api/v1/users", adminToken, "", map[string]string{
+		"username": "aprendiz", "full_name": "Aprendiz", "password": "aprendiz2026", "role": "aprendiz",
+	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("crear aprendiz falló con %d", resp.StatusCode)
+	}
+	resp.Body.Close()
 	aprendizToken := login(t, ts.URL, "aprendiz", "aprendiz2026")
 
 	// 3. Aprendiz NO puede crear pilas (403)

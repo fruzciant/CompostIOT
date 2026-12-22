@@ -4,7 +4,7 @@
 
 - **Placas (×2)**: **LILYGO T3 V1.6.1** (TTGO LoRa32 V2.1_1.6: ESP32-PICO-D4, OLED SSD1306 0.96" I2C, LoRa **SX1278 433 MHz**, USB **CH9102F**, ranura microSD, SMA en ángulo recto y cargador LiPo).
 - **Alimentación del Nodo Emisor** (dos variantes, misma trama):
-  - **Red** (entorno `emisor`, `PWR=M`): adaptador **12 V DC** desde una toma cercana (cable por prensaestopas PG9). El riel de 12 V alimenta la sonda de pH; un reductor LM2596/MP1584 ajustado a 5.2 V + diodo 1N5819 entrega ~4.9 V al pin 5V de la TTGO.
+  - **Red** (entorno `emisor`, `PWR=M`): adaptador **12 V DC** desde una toma cercana (cable por prensaestopas PG9), con un diodo 1N5819 en serie contra polaridad invertida. El riel de 12 V alimenta la sonda de pH; un reductor LM2596/MP1584 ajustado a 5.2 V + diodo 1N5819 entrega ~4.9 V al pin 5V de la TTGO.
   - **Batería** (entorno `emisor_bateria`, `PWR=B`): **2 × 18650 en paralelo** dentro de la caja (base 18 mm más profunda) → protección 1S → PTC → conector JST de la TTGO; *deep sleep* entre envíos, envío cada **900 s**, voltaje de batería en la trama, **sin pH** (se envía `NA`; la sonda necesitaría un elevador a ≥ 10 V). El firmware se apaga tras 2 lecturas < 3.35 V; el backend avisa con `LOW_BATTERY` (< 3.55 V / < 3.40 V). Análisis: `specs/energia/`.
   - ⚠️ Nunca combinar el reductor en el pin 5V con una batería en el JST (el pin 5V de la T3 V1.6.1 está unido a la batería por Q1 cuando no hay USB). Para red + respaldo, entrar los 5 V por el micro-USB.
 - **Alimentación del Nodo Receptor**: USB (PC o adaptador). Opcional `receptor_bateria`: 2 × 18650 en un compartimento bajo el soporte como respaldo ante cortes (días de autonomía, no meses).

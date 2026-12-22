@@ -22,6 +22,13 @@ typedef struct {
   float offset;
 } CiotPhLine;
 
+// El ADC del ESP32 (11 dB) no distingue nada por debajo de ~0.14 V: da crudo 0, pero la calibración
+// de Espressif (esp_adc_cal: a·crudo + 142 mV) lo entrega como 0.142 V. Con la sonda desconectada
+// eso parecería pH 3.28. Un promedio crudo menor que CIOT_ADC_RAW_FLOOR se toma como 0 V; a cambio,
+// un pH real menor que ~3.3 también sale NA.
+#define CIOT_ADC_RAW_FLOOR 10
+float ciot_adc_v_or_zero(int raw_avg, float cal_v);
+
 // Voltaje en la entrada de un divisor a partir del voltaje medido en el ADC.
 // Divisor 10k (arriba) / 15k (abajo): ratio = (10 + 15) / 15 = 1.6667.
 float ciot_divider_source_v(float v_adc, float ratio);

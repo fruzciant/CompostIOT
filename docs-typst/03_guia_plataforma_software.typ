@@ -31,10 +31,12 @@ Ejecuta el binario desde la carpeta `backend/` del repositorio:
 ./bin/compostiot-server -port 8080 -db ./compostiot.db -seed-demo
 ```
 
-Al inicializarse sobre una base de datos vacía, el servidor crea dos cuentas base que el instructor puede editar o ampliar desde la vista *Ajustes*:
+Con `-seed-demo`, pensado para practicar en el propio computador, el servidor carga pilas de ejemplo y dos cuentas de demostración:
 
 - *Instructor (`admin`)*: usuario `instructor`, contraseña `compost2026`.
 - *Aprendiz (`aprendiz`)*: usuario `aprendiz`, contraseña `aprendiz2026`.
+
+Para uso real arranca *sin* `-seed-demo`, porque esas contraseñas son públicas. Así solo se crea la cuenta `instructor`, con la contraseña que definas en la variable `COMPOST_ADMIN_PASSWORD`; si no la defines, el servidor genera una y la muestra una sola vez en la consola. Las demás cuentas se crean desde la vista *Ajustes*.
 
 == Cliente nativo de escritorio (Go + Wails)
 

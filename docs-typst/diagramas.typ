@@ -117,7 +117,13 @@
   // J2 · entrada 12 V
   let x2 = 2.85
   term(x2, yt, "J2 · 12 V", ("+", "−"))
-  wire(((px(x2, 0), ytt), (px(x2, 0), y12)), c12v); dot((px(x2, 0), y12), c12v)
+  wire(((px(x2, 0), ytt), (px(x2, 0), 2.85)), c12v)
+  // D2 contra polaridad invertida: ánodo en J2 +, banda hacia el riel
+  let xd = px(x2, 0)
+  line((xd - 0.17, 2.85), (xd + 0.17, 2.85), (xd, 3.13), close: true, stroke: 0.8pt + ink, fill: white)
+  line((xd - 0.17, 3.15), (xd + 0.17, 3.15), stroke: 1pt + ink)
+  content((xd + 0.25, 3.0), anchor: "west", lbl([*D2* 1N5819], size: 5.6pt))
+  wire(((xd, 3.15), (xd, y12)), c12v); dot((xd, y12), c12v)
   wire(((px(x2, 1), yt), (px(x2, 1), yg)), cgnd); dot((px(x2, 1), yg), cgnd)
   // J3 · DS18B20
   let x3 = 4.3
@@ -280,6 +286,6 @@
   content((12.4, 2.75), lbl("interruptor ON/OFF", size: 5.2pt, fill: ink-soft))
   content((12.4, 2.45), lbl("carga USB 500 mA", size: 5.2pt, fill: ink-soft))
   // Avisos
-  content((0.1, -0.5), anchor: "west", lbl([*H1-5V sin conectar* · J2 (12 V) libre · sin reductor ni D1], size: 6pt, fill: rgb("#B42318")))
+  content((0.1, -0.5), anchor: "west", lbl([*H1-5V sin conectar* · J2 (12 V) libre · sin reductor, D1 ni D2], size: 6pt, fill: rgb("#B42318")))
   content((0.1, -0.95), anchor: "west", lbl("La caja del emisor lleva tapones TPU en los pasos de pH y 12V", size: 6pt, fill: ink-soft))
 })

@@ -3,6 +3,8 @@
 
 #include <math.h>
 
+float ciot_adc_v_or_zero(int raw_avg, float cal_v) { return raw_avg < CIOT_ADC_RAW_FLOOR ? 0.0f : cal_v; }
+
 float ciot_divider_source_v(float v_adc, float ratio) { return v_adc * ratio; }
 
 bool ciot_ph_line_two_point(float v1, float ph1, float v2, float ph2, CiotPhLine *out) {

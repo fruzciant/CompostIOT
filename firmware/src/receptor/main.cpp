@@ -24,7 +24,6 @@
 #include "ciot_board.h"
 #include "ciot_calc.h"
 #include "ciot_frame.h"
-#include "ciot_json.h"
 #include "ciot_radio.h"
 #include "config.h"
 #include "uplink.h"
@@ -291,14 +290,7 @@ static void handlePacket() {
   digitalWrite(PIN_LED, HIGH);
   ledOffAt = millis() + 150;
 
-  if (uplink_enabled()) {
-    char json[240];
-    if (ciot_build_ingest_json(r, rssi, json, sizeof(json)) > 0) {
-      uplink_enqueue(json);
-    } else {
-      diag("ERROR: JSON demasiado grande, no se envia");
-    }
-  }
+  if (uplink_enabled()) uplink_enqueue(r, rssi);
   sdLog(r, rssi, snr, frame);
   drawStatus();
 }

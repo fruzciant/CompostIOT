@@ -15,7 +15,10 @@ import (
 )
 
 func main() {
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("configuración inválida: %v", err)
+	}
 
 	store, err := db.Open(cfg.DBPath)
 	if err != nil {
@@ -23,7 +26,7 @@ func main() {
 	}
 	defer store.Close()
 
-	if err := store.SeedDefaults(cfg.SeedDemo); err != nil {
+	if err := store.SeedDefaults(cfg.SeedDemo, cfg.AdminPassword); err != nil {
 		log.Fatalf("error ejecutando seed inicial: %v", err)
 	}
 

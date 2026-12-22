@@ -1,7 +1,10 @@
 package db
 
 import (
+	"crypto/rand"
 	"database/sql"
+	"encoding/hex"
+	"errors"
 	"fmt"
 	"log"
 	"math"
@@ -87,6 +90,7 @@ CREATE TABLE IF NOT EXISTS readings (
 	rssi INTEGER,
 	seq INTEGER,
 	recorded_at TEXT NOT NULL,
+	received_at TEXT,
 	FOREIGN KEY (pile_id) REFERENCES piles(id) ON DELETE CASCADE
 );
 
@@ -103,39 +107,86 @@ CREATE TABLE IF NOT EXISTS devices (
 	created_at TEXT NOT NULL
 );
 `
-	_, err := s.DB.Exec(schema)
-	return err
+	if _, err := s.DB.Exec(schema); err != nil {
+		return err
+	}
+	return s.addReceivedAt()
 }
 
-// SeedDefaults crea usuarios iniciales si la BD está vacía y, si seedDemo es true, carga pilas y curvas realistas.
-func (s *Store) SeedDefaults(seedDemo bool) error {
+// addReceivedAt agrega received_at (hora de llegada al servidor) a las BD anteriores. La
+// sincronización filtra por ella: una lectura atrasada tiene recorded_at antiguo pero es nueva.
+func (s *Store) addReceivedAt() error {
+	var exists int
+	if err := s.DB.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('readings') WHERE name = 'received_at'`).Scan(&exists); err != nil {
+		return err
+	}
+	tx, err := s.DB.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if exists == 0 {
+		if _, err := tx.Exec(`ALTER TABLE readings ADD COLUMN received_at TEXT`); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`UPDATE readings SET received_at = recorded_at`); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(`CREATE INDEX IF NOT EXISTS idx_readings_received ON readings(received_at)`); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// Credenciales de demostración. Están publicadas en la documentación, así que solo valen con -seed-demo.
+const (
+	demoAdminUser        = "instructor"
+	demoAdminPassword    = "compost2026"
+	demoAprendizUser     = "aprendiz"
+	demoAprendizPassword = "aprendiz2026"
+	demoGatewayKey       = "ciot_demo_gateway_2026"
+	minAdminPasswordLen  = 8
+)
+
+// SeedDefaults crea la primera cuenta si la BD está vacía. Con seedDemo usa las credenciales
+// de demostración y carga pilas de ejemplo; sin él, crea solo el administrador, con
+// adminPassword o una contraseña aleatoria que se muestra una vez en el registro.
+func (s *Store) SeedDefaults(seedDemo bool, adminPassword string) error {
+	if adminPassword != "" && (len(adminPassword) < minAdminPasswordLen || adminPassword == demoAdminPassword) {
+		return fmt.Errorf("COMPOST_ADMIN_PASSWORD debe tener al menos %d caracteres y no ser la de demostración", minAdminPasswordLen)
+	}
 	var userCount int
 	if err := s.DB.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&userCount); err != nil {
 		return err
 	}
 	nowStr := time.Now().UTC().Format(time.RFC3339)
 
-	if userCount == 0 {
-		adminHash, err := auth.HashPassword("compost2026")
+	if !seedDemo {
+		if userCount > 0 {
+			return s.retireDemoCredentials(adminPassword)
+		}
+		password, generated, err := passwordOrRandom(adminPassword)
 		if err != nil {
 			return err
 		}
-		aprendizHash, err := auth.HashPassword("aprendiz2026")
-		if err != nil {
+		if err := s.insertUser(demoAdminUser, "Instructor Ambiental", password, auth.RoleAdmin, nowStr); err != nil {
 			return err
 		}
-		_, err = s.DB.Exec(`INSERT INTO users (username, full_name, password_hash, role, active, created_at) VALUES
-			('instructor', 'Instructor Ambiental', ?, 'admin', 1, ?),
-			('aprendiz', 'Aprendiz Tecnólogo', ?, 'aprendiz', 1, ?)`,
-			adminHash, nowStr, aprendizHash, nowStr)
-		if err != nil {
-			return err
-		}
-		log.Println("[SEED] Usuarios creados: instructor / compost2026 (admin) | aprendiz / aprendiz2026 (aprendiz)")
+		announcePassword("Administrador creado", demoAdminUser, password, generated)
+		return nil
 	}
 
-	if !seedDemo {
-		return nil
+	log.Println("[SEED] MODO DEMOSTRACIÓN: usa contraseñas publicadas. No lo expongas a internet.")
+	if userCount == 0 {
+		if err := s.insertUser(demoAdminUser, "Instructor Ambiental", demoAdminPassword, auth.RoleAdmin, nowStr); err != nil {
+			return err
+		}
+		if err := s.insertUser(demoAprendizUser, "Aprendiz Tecnólogo", demoAprendizPassword, auth.RoleAprendiz, nowStr); err != nil {
+			return err
+		}
+		log.Printf("[SEED] Usuarios creados: %s / %s (admin) | %s / %s (aprendiz)",
+			demoAdminUser, demoAdminPassword, demoAprendizUser, demoAprendizPassword)
 	}
 
 	var devCount int
@@ -143,14 +194,13 @@ func (s *Store) SeedDefaults(seedDemo bool) error {
 		return err
 	}
 	if devCount == 0 {
-		const demoKey = "ciot_demo_gateway_2026"
 		_, err := s.DB.Exec(`INSERT INTO devices (name, key_prefix, key_hash, active, last_seen_at, created_at)
 			VALUES ('Gateway TTGO Laboratorio Demo', ?, ?, 1, ?, ?)`,
-			demoKey[:12], auth.HashAPIKey(demoKey), nowStr, nowStr)
+			demoGatewayKey[:12], auth.HashAPIKey(demoGatewayKey), nowStr, nowStr)
 		if err != nil {
 			return err
 		}
-		log.Printf("[SEED] Gateway demo creado. X-Device-Key: %s", demoKey)
+		log.Printf("[SEED] Gateway demo creado. X-Device-Key: %s", demoGatewayKey)
 	}
 
 	var pileCount int
@@ -164,6 +214,75 @@ func (s *Store) SeedDefaults(seedDemo bool) error {
 		log.Println("[SEED] 3 pilas de compostaje de demostración cargadas con histórico.")
 	}
 	return nil
+}
+
+func (s *Store) insertUser(username, fullName, password, role, createdAt string) error {
+	hash, err := auth.HashPassword(password)
+	if err != nil {
+		return err
+	}
+	_, err = s.DB.Exec(`INSERT INTO users (username, full_name, password_hash, role, active, created_at) VALUES (?, ?, ?, ?, 1, ?)`,
+		username, fullName, hash, role, createdAt)
+	return err
+}
+
+// retireDemoCredentials cambia las contraseñas publicadas que sigan en uso en una BD creada
+// en modo demostración o con una versión anterior. No toca cuentas con contraseña propia.
+func (s *Store) retireDemoCredentials(adminPassword string) error {
+	for _, acc := range []struct{ username, published, replacement string }{
+		{demoAdminUser, demoAdminPassword, adminPassword},
+		{demoAprendizUser, demoAprendizPassword, ""},
+	} {
+		var id int64
+		var hash string
+		err := s.DB.QueryRow(`SELECT id, password_hash FROM users WHERE username = ?`, acc.username).Scan(&id, &hash)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && !auth.CheckPassword(hash, acc.published)) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		password, generated, err := passwordOrRandom(acc.replacement)
+		if err != nil {
+			return err
+		}
+		newHash, err := auth.HashPassword(password)
+		if err != nil {
+			return err
+		}
+		if _, err := s.DB.Exec(`UPDATE users SET password_hash = ? WHERE id = ?`, newHash, id); err != nil {
+			return err
+		}
+		announcePassword("Contraseña de demostración reemplazada", acc.username, password, generated)
+	}
+
+	var active int
+	err := s.DB.QueryRow(`SELECT active FROM devices WHERE key_hash = ?`, auth.HashAPIKey(demoGatewayKey)).Scan(&active)
+	if err == nil && active == 1 {
+		log.Printf("[SEGURIDAD] El gateway con la clave de demostración %s sigue activo: crea otro en Ajustes y revócalo.", demoGatewayKey)
+	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	return nil
+}
+
+func passwordOrRandom(configured string) (password string, generated bool, err error) {
+	if configured != "" {
+		return configured, false, nil
+	}
+	b := make([]byte, 9)
+	if _, err := rand.Read(b); err != nil {
+		return "", false, err
+	}
+	return hex.EncodeToString(b), true, nil
+}
+
+func announcePassword(event, username, password string, generated bool) {
+	if generated {
+		log.Printf("[SEGURIDAD] %s: usuario %s, contraseña %s (guárdala: no se vuelve a mostrar)", event, username, password)
+		return
+	}
+	log.Printf("[SEGURIDAD] %s: usuario %s, contraseña tomada de COMPOST_ADMIN_PASSWORD", event, username)
 }
 
 func (s *Store) seedDemoPiles() error {
@@ -262,9 +381,9 @@ func (s *Store) seedDemoPiles() error {
 				RecordedAt:   ts,
 			})
 			ev := compost.Evaluate(started, history, "active", ts)
-			_, err := s.DB.Exec(`INSERT INTO readings (pile_id, temperature_c, humidity_pct, ph, phase, power_source, battery_v, rssi, seq, recorded_at)
-				VALUES (?, ?, ?, ?, ?, 'mains', NULL, ?, ?, ?)`,
-				pileID, temp, hum, ph, string(ev.Phase.Code), -74-(i%8), i+1, ts.Format(time.RFC3339))
+			_, err := s.DB.Exec(`INSERT INTO readings (pile_id, temperature_c, humidity_pct, ph, phase, power_source, battery_v, rssi, seq, recorded_at, received_at)
+				VALUES (?, ?, ?, ?, ?, 'mains', NULL, ?, ?, ?, ?)`,
+				pileID, temp, hum, ph, string(ev.Phase.Code), -74-(i%8), i+1, ts.Format(time.RFC3339), ts.Format(time.RFC3339))
 			if err != nil {
 				return err
 			}

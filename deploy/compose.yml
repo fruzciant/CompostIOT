@@ -12,7 +12,9 @@ services:
       COMPOST_PORT: "8080"
       COMPOST_DB_PATH: "/data/compostiot.db"
       COMPOST_WEB_DIR: "/app/web-dist"
-      COMPOST_JWT_SECRET: "${COMPOST_JWT_SECRET:-cambia-esta-clave-en-produccion}"
+      # Vacías: el servidor genera la clave (en /data) y la contraseña inicial (en el registro)
+      COMPOST_JWT_SECRET: "${COMPOST_JWT_SECRET:-}"
+      COMPOST_ADMIN_PASSWORD: "${COMPOST_ADMIN_PASSWORD:-}"
       COMPOST_SERVER_NAME: "${COMPOST_SERVER_NAME:-CompostIOT Nube}"
       COMPOST_SEED_DEMO: "${COMPOST_SEED_DEMO:-false}"
     volumes:

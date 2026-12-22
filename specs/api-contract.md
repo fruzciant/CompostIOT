@@ -58,6 +58,7 @@ Todos los endpoints de la API se versionan bajo el prefijo `/api/v1`.
       }
     }
     ```
+  - Tras 10 intentos fallidos desde un mismo origen responde `429` (`TOO_MANY_ATTEMPTS`) con `Retry-After` durante un máximo de 15 minutos.
 - `GET /api/v1/auth/me` *(requiere Bearer)* — devuelve el perfil del usuario autenticado.
 - `POST /api/v1/auth/change-password` *(requiere Bearer)* — cambia la contraseña propia.
 
@@ -109,9 +110,12 @@ Todos los endpoints de la API se versionan bajo el prefijo `/api/v1`.
       "power_source": "mains",
       "battery_v": null,
       "rssi": -78,
-      "seq": 142
+      "seq": 142,
+      "age_s": 0
     }
     ```
+  - `age_s` (opcional): segundos desde que se recibió la lectura; el servidor calcula con él `recorded_at`. Lo usan los gateways, que no siempre tienen reloj. También se acepta `recorded_at` (ISO 8601), que tiene prioridad. Sin ninguno de los dos se usa la hora de llegada.
+  - **Reintentos**: si ya existe una lectura de la pila con el mismo `seq` y los mismos valores a menos de 10 minutos, no se guarda otra: responde `200 OK` con la existente y `"duplicate": true`.
   - El backend busca la pila activa asociada a `node_id`, valida rangos físicos, calcula la fase actual con el motor de fases, guarda la lectura y responde `201 Created` con la fase resultante.
 
 ### Gestión de Claves de Gateway (`devices`, solo `admin`)
@@ -121,7 +125,7 @@ Todos los endpoints de la API se versionan bajo el prefijo `/api/v1`.
 
 ### Sincronización Offline (para Wails y App Móvil)
 - `GET /api/v1/sync/snapshot?since=ISO8601` *(Bearer)*
-  - Endpoint optimizado que devuelve en una sola respuesta todas las pilas actualizadas y las lecturas nuevas desde `since`, facilitando la actualización rápida del caché local SQLite.
+  - Endpoint optimizado que devuelve en una sola respuesta todas las pilas actualizadas y las lecturas **llegadas al servidor** desde `since` (aunque se hayan medido antes), facilitando la actualización rápida del caché local SQLite.
 
 ---
 

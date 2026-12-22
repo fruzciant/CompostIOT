@@ -316,7 +316,7 @@ export function LoginView({
 
             {activeServer?.url.includes('localhost') && (
               <p className="text-sm text-[#465C50] pt-1">
-                Acceso de prueba local: <strong className="text-[#12261C]">instructor</strong> / <strong className="text-[#12261C]">compost2026</strong> (admin) o <strong className="text-[#12261C]">aprendiz</strong> / <strong className="text-[#12261C]">aprendiz2026</strong>.
+                Si el servidor arrancó con <code>-seed-demo</code>: <strong className="text-[#12261C]">instructor</strong> / <strong className="text-[#12261C]">compost2026</strong> (admin) o <strong className="text-[#12261C]">aprendiz</strong> / <strong className="text-[#12261C]">aprendiz2026</strong>. Si no, la contraseña inicial de <strong className="text-[#12261C]">instructor</strong> aparece en la consola del servidor.
               </p>
             )}
           </form>

@@ -8,10 +8,13 @@
 #include <WiFiClientSecure.h>
 #include <stdarg.h>
 
+#include "ciot_json.h"
 #include "config.h"
 
 struct UplinkItem {
-  char json[240];
+  CiotReading reading;
+  int rssi;
+  uint32_t rxMs;  // millis() al recibirla por LoRa
   uint8_t attempts;
 };
 
@@ -114,7 +117,14 @@ static void uplinkTask(void *) {
     }
 
     String errorBody;
-    int code = httpPost(item.json, &errorBody);
+    char json[270];
+    long ageS = static_cast<long>((millis() - item.rxMs) / 1000UL);
+    if (ciot_build_ingest_json(item.reading, item.rssi, json, sizeof(json), ageS) == 0) {
+      diag("ERROR: JSON demasiado grande, no se envia");
+      have = false;
+      continue;
+    }
+    int code = httpPost(json, &errorBody);
     lastHttpCode = code;
     if (code == 201 || code == 200) {
       state = UPLINK_OK;
@@ -173,10 +183,9 @@ void uplink_begin() {
   diag("WiFi: conectando a \"%s\"...", WIFI_SSID);
 }
 
-void uplink_enqueue(const char *json) {
+void uplink_enqueue(const CiotReading &reading, int rssi) {
   if (queue == nullptr) return;
-  UplinkItem item = {};
-  strncpy(item.json, json, sizeof(item.json) - 1);
+  UplinkItem item = {reading, rssi, millis(), 0};
   if (xQueueSend(queue, &item, 0) != pdTRUE) {
     UplinkItem dropped;
     xQueueReceive(queue, &dropped, 0);

@@ -37,15 +37,18 @@ Bibliotecas (versiones fijas en `platformio.ini`): plataforma `espressif32@6.9.0
 
 ## 2. Conexiones del Nodo Emisor
 
-Alimentación: **adaptador 12 V DC → módulo reductor (buck) LM2596 o MP1584 ajustado a 5.2 V → diodo Schottky 1N5819 (D1) → pin 5V
+Alimentación: **adaptador 12 V DC → diodo Schottky 1N5819 (D2) → riel 12V → módulo reductor (buck) LM2596 o MP1584 ajustado a 5.2 V → diodo Schottky 1N5819 (D1) → pin 5V
 de la TTGO**. El riel de 12 V alimenta también la sonda de pH. PWR en la trama sigue siendo `M`.
 
 > ⚠️ **Ajustar la salida del buck a 5.2 V (máx. 5.25 V) con multímetro ANTES de conectar la TTGO.** D1 resta ~0.3 V y permite tener el USB del PC y los 12 V conectados a la vez sin que el buck alimente el puerto USB. Estos módulos
 > suelen venir de fábrica con una salida mayor (hasta 12 V o más) y quemarían la placa.
+>
+> **D2** (banda hacia el riel de 12V) protege el buck y la sonda de pH si el adaptador se conecta al revés. Resta ~0.4 V:
+> quedan ~11.6 V, dentro de los 10–30 V que pide la sonda.
 
 | Riel / GPIO | Cable (sugerido) | Se conecta a | Notas |
 | :--- | :--- | :--- | :--- |
-| **12 V** | café | Adaptador 12 V (+), buck **IN+**, pH **marrón** (+V) | La sonda de pH acepta 10–30 V |
+| **12 V** | café | Adaptador 12 V (+) → D2 (1N5819, banda hacia el riel), buck **IN+**, pH **marrón** (+V) | La sonda de pH acepta 10–30 V |
 | **5 V** | rojo | Buck **OUT+** → D1 (1N5819, banda hacia 5V) → TTGO **5V** | Buck a 5.2 V; en el riel ~4.9 V |
 | **3V3** | naranja | DS18B20 **VDD** + un extremo de la **resistencia 4.7 kΩ** | |
 | **GND** | negro | Adaptador (−), buck IN− y OUT−, TTGO GND, DS18B20 GND, YL-38 GND, pH **negro** y **azul**, R3 15 kΩ | GND común para todo |
@@ -145,7 +148,7 @@ Con dos placas conectadas, indicar el puerto: `pio run -e receptor -t upload --u
 Reglas de envío: si el DS18B20 no da una lectura válida (desconectado = −127 °C, valor de
 encendido 85 °C o fuera de −10..110 °C tras 3 intentos) **no se transmite** (la temperatura es
 obligatoria para el backend) y la OLED muestra `T ERROR` / `SIN TX:T`. La humedad se recorta a
-0..100 %. El pH se envía `NA` si está deshabilitado, si el voltaje del sensor es menor que 0.05 V
+0..100 %. El pH se envía `NA` si está deshabilitado, si no hay señal en IO39, si el voltaje del sensor es menor que 0.05 V
 (sensor desconectado o sin 12 V: 0 V equivaldría a pH 3) o si el resultado sale de 2.5..9.5; entre
 2.5–3.0 y 9.0–9.5 se recorta a 3.0 / 9.0 (rango del sensor).
 
@@ -212,10 +215,11 @@ go run ./cmd/serial-bridge -port /dev/ttyACM0 -url http://localhost:8080 -key <X
 (está en `.gitignore`), completar `WIFI_SSID`, `WIFI_PASSWORD`, `SERVER_URL` (sin barra final) y
 `DEVICE_KEY`, y regrabar el receptor. Cada trama válida se envía como
 `POST <SERVER_URL>/api/v1/ingest/readings` con cabecera `X-Device-Key` y el JSON del contrato
-(`node_id`, `temperature_c`, `humidity_pct`, `ph`, `power_source`, `battery_v`, `rssi`, `seq`).
+(`node_id`, `temperature_c`, `humidity_pct`, `ph`, `power_source`, `battery_v`, `rssi`, `seq`)
+y `age_s`, los segundos que la lectura lleva esperando: así conserva su hora real tras un corte de WiFi.
 El envío corre en una tarea aparte (no frena la radio), con cola de 16 lecturas y hasta 5 reintentos
 ante errores de red/5xx; los errores 4xx (clave inválida, nodo sin pila activa) no se reintentan.
-**No usar WiFi y `serial-bridge` a la vez**: cada lectura quedaría registrada dos veces.
+El servidor descarta las repetidas (reintentos, o WiFi y `serial-bridge` a la vez).
 
 OLED del receptor: `NODO-01 #142` + `OK` (o `CRC!` en recuadro si el último paquete fue inválido),
 `T 58.4 °C`, `H 54.2%  pH 7.12`, `RSSI -78  SNR 9.5` y abajo el estado del servidor
