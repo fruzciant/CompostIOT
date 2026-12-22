@@ -1,435 +1,581 @@
 """
-CompostIOT — Generador CAD Paramétrico: Nodo Emisor de Intemperie (LILYGO TTGO LoRa32 V2.1)
-Diseñado para impresión 3D en PETG o ASA (exterior) + TPU 95A (empaque).
+CompostIOT — Nodo Emisor de intemperie (rev. B)
+Caja paramétrica para LILYGO TTGO LoRa32 V2.1_1.6 (T3 V1.6.1, SX1278 433 MHz)
++ módulo de pH PH-4502C + placa perforada de conexiones 5×7 cm.
 
-Orientación de montaje en campo (vertical sobre estaca/poste):
-  +Y : Arriba (salida de antena SMA 433 MHz + visera superior)
-  -Y : Abajo  (4 prensaestopas orientados hacia el suelo: 5V, Temp, Hum, pH opcional)
-  +Z : Frente (tapa sellada con visor OLED y visera solar/lluvia)
-  -Z : Fondo  (orejas de sujeción con agujeros M5 y ranuras para amarres/abrazaderas)
+Montaje en campo: vertical, sobre estaca, con TODAS las perforaciones en la cara
+inferior (-Y): antena, alimentación, sondas. La cara superior queda ciega y
+protegida por un alero, así la lluvia no tiene por dónde entrar.
+
+Ejes de la caja:
+  +X derecha, +Y arriba (en campo), +Z hacia el frente (tapa con visor OLED).
+  Z = 0 es la cara trasera exterior (va contra la estaca).
+
+Ejecutar sin GUI:
+  freecadcmd -c "exec(open('hardware-cad/scripts/build_emisor.py').read())"
+o con la GUI de FreeCAD abierta (genera además el documento .FCStd con colores).
+
+Variantes (VARIANT, o variable de entorno CIOT_EMISOR_VARIANT):
+  "red"     (por defecto) adaptador 12 V + reductor; geometría de la revisión B sin cambios.
+  "bateria" caja BAY_H - 3 mm más profunda con 2 portapilas 1×18650 en el piso, bajo la
+            placa de módulos (sin reductor). Salida en hardware-cad/emisor_bateria/
+            (ver build_emisor_bateria.py). Tapa, empaque y tapones son los mismos de emisor/.
 """
 
 import os
 import sys
-import FreeCAD as App
-import FreeCADGui as Gui
-import Part
-import MeshPart
 
-SCRIPTS_DIR = "/home/fruzciant/Documents/Proyectos/CompostIOT/hardware-cad/scripts"
-if SCRIPTS_DIR not in sys.path:
-    sys.path.insert(0, SCRIPTS_DIR)
+HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(
+    os.getcwd(), "hardware-cad", "scripts")
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
 import importlib
+
+import FreeCAD as App
+import Part
+
 import branding
+import ciot_common as C
+import sensors as S
+
+importlib.reload(C)
+importlib.reload(S)
 importlib.reload(branding)
 
-# ==============================================================================
-# PARÁMETROS EDITABLES (ajustar cuando se confirmen dimensiones finales de sensores)
-# ==============================================================================
-OUT_DIR = "/home/fruzciant/Documents/Proyectos/CompostIOT/hardware-cad/emisor"
-RENDER_DIR = "/home/fruzciant/Documents/Proyectos/CompostIOT/hardware-cad/renders"
+VARIANT = globals().get("VARIANT", os.environ.get("CIOT_EMISOR_VARIANT", "red"))
+if VARIANT not in ("red", "bateria"):
+    raise ValueError("VARIANT debe ser 'red' o 'bateria'")
+BAT = VARIANT == "bateria"
+OUT_DIR = os.path.join(C.CAD_DIR, "emisor_bateria" if BAT else "emisor")
+DOC_NAME = "CompostIOT_NodoEmisorBateria" if BAT else "CompostIOT_NodoEmisor"
+STEP_NAME = "CompostIOT_NodoEmisorBateria_Imprimible.step" if BAT else "CompostIOT_NodoEmisor_Imprimible.step"
 
-# Caja principal (mm)
-L = 136.0            # Largo exterior (X)
-W = 92.0             # Alto exterior en montaje vertical (Y)
-H_BASE = 46.0        # Profundidad de la base (Z)
-WALL = 3.2           # Espesor de pared principal (PETG/ASA)
-FLOOR = 3.2          # Espesor de fondo
-R_OUT = 8.0          # Radio de esquinas exteriores
 
-# Labio superior para canal de empaque
-RIM_W = 6.0          # Ancho total del borde superior (permite canal de empaque robusto)
-RIM_H = 5.5          # Altura del refuerzo interno superior
-GROOVE_W = 2.0       # Ancho del canal del empaque
-GROOVE_D = 2.2       # Profundidad del canal del empaque
-GROOVE_OFFSET = 3.0  # Distancia desde cara exterior al centro del canal
-
-# Tornillería tapa (4x M3)
-BOSS_X = L / 2.0 - RIM_W - 2.5   # 59.5 mm
-BOSS_Y = W / 2.0 - RIM_W - 2.5   # 37.5 mm
-BOSS_R = 4.4
-M3_INSERT_R = 1.65   # Rosca directa M3 o inserto M3 (ajustar a 2.05 si usas inserto brass M3x5)
-M3_CLEAR_R = 1.75
-M3_HEAD_R = 3.3
-
-# Prensacables inferiores (-Y)
-GLAND_Z = 21.0
-GLAND_5V_X = -42.0   # PG9 toma eléctrica 5V
-GLAND_5V_R = 7.75    # Ø15.5 mm
-GLAND_T_X = -14.0    # PG7 sonda temperatura (obligatorio)
-GLAND_H_X = 14.0     # PG7 sonda humedad (obligatorio)
-GLAND_PH_X = 42.0    # PG7 sonda pH (opcional / tapón ciego)
-GLAND_PG7_R = 6.25   # Ø12.5 mm
-
-# Salida antena SMA (+Y)
-SMA_X = 18.0
-SMA_Z = 24.0
-SMA_BORE_R = 3.6     # Ø7.2 mm (SMA bulkhead / pasamuros)
-
-# TTGO LoRa32 V2.1 (65 x 27 mm)
-TTGO_CX = -4.0
-TTGO_CY = 18.0
-TTGO_L = 65.0
-TTGO_W = 27.0
-TTGO_Z_PCB = 30.0    # PCB elevado para que el OLED quede cerca de la ventana frontal
-
-# Bahía modular inferior (5V bornera / futura batería 18650)
-BAY_CX = 0.0
-BAY_CY = -19.0
-BAY_L = 80.0
-BAY_W = 24.0
-
-# Tapa frontal
-LID_T = 4.2
-OLED_WIN_CX = TTGO_CX - 6.0
-OLED_WIN_CY = TTGO_CY
-OLED_WIN_L = 28.0
-OLED_WIN_W = 16.0
+def N(name):
+    """Nombre de pieza según la variante (solo cambian las piezas que son distintas)."""
+    if BAT and name in ("Emisor_Base", "Emisor_Placa_Modulos"):
+        return name.replace("Emisor_", "EmisorBat_")
+    return name
 
 
 # ==============================================================================
-# UTILIDADES GEOMÉTRICAS ROBUSTAS
+# PARÁMETROS
 # ==============================================================================
-def make_rounded_rect_face(length, width, radius, z=0.0):
-    """Crea una cara rectangular con esquinas redondeadas centrada en (0, 0, z)."""
-    hx = length / 2.0
-    hy = width / 2.0
-    r = max(0.2, min(radius, hx - 0.1, hy - 0.1))
+L = 156.0           # ancho exterior (X)
+W = 100.0           # alto exterior (Y)
+# Bahía de baterías (solo variante "bateria"): los portapilas apoyan en el piso y la
+# placa de módulos sube BAY_H; la caja crece lo mismo que sube la placa.
+BAY_CLEAR = 1.0
+BAY_H = S.HOLDER18650_H + BAY_CLEAR
+H = 36.0 + ((BAY_H - 3.0) if BAT else 0.0)   # profundidad de la base hasta el plano de la tapa (Z)
+WALL = 3.0
+FLOOR = 3.0
+R_OUT = 7.0
 
-    p1 = App.Vector(-hx + r, -hy, z)
-    p2 = App.Vector(hx - r, -hy, z)
-    p3 = App.Vector(hx, -hy + r, z)
-    p4 = App.Vector(hx, hy - r, z)
-    p5 = App.Vector(hx - r, hy, z)
-    p6 = App.Vector(-hx + r, hy, z)
-    p7 = App.Vector(-hx, hy - r, z)
-    p8 = App.Vector(-hx, -hy + r, z)
+# Borde superior reforzado para el canal del empaque
+RIM_W = 6.5         # ancho del borde medido desde la cara exterior
+RIM_H = 6.0         # altura del refuerzo (Z = H-RIM_H .. H)
+RIM_CHAMFER = RIM_W - WALL   # chaflán 45° bajo el refuerzo (imprimible sin soporte)
+GROOVE_C = RIM_W / 2.0       # línea media del canal, desde la cara exterior
+GROOVE_W = 2.4
+GROOVE_D = 2.6
+GASKET_BAND = 2.0
+GASKET_H = 2.0
+TONGUE_BAND = 1.4
+TONGUE_H = 1.2
 
-    import math
-    k = r * (1.0 - math.sqrt(2.0) / 2.0)
-    a1 = App.Vector(hx - k, -hy + k, z)
-    a2 = App.Vector(hx - k, hy - k, z)
-    a3 = App.Vector(-hx + k, hy - k, z)
-    a4 = App.Vector(-hx + k, -hy + k, z)
+# Tapa
+LID_T = 3.5
+LENS_POCKET = (31.0, 20.0, 2.0)      # rebaje interno para ventana de acrílico 30×19×2
+LENS_SIZE = (30.0, 19.0, 2.0)
+WIN = (25.0, 14.0)                   # abertura visible del OLED
+WIN_CHAMFER = 1.5
 
-    edges = [
-        Part.LineSegment(p1, p2).toShape(),
-        Part.Arc(p2, a1, p3).toShape(),
-        Part.LineSegment(p3, p4).toShape(),
-        Part.Arc(p4, a2, p5).toShape(),
-        Part.LineSegment(p5, p6).toShape(),
-        Part.Arc(p6, a3, p7).toShape(),
-        Part.LineSegment(p7, p8).toShape(),
-        Part.Arc(p8, a4, p1).toShape(),
+# Tornillería tapa: 4× M3×16 autorroscante (o inserto M3 si BOSS_INSERT=True)
+BOSS_OFF = 8.0
+BOSS_R = 4.5
+BOSS_INSERT = False
+M3_PILOT_R = 1.3 if not BOSS_INSERT else 2.05
+M3_CLEAR_R = 1.7
+M3_HEAD_R = 3.25
+M3_HEAD_D = 2.0
+
+# Placa TTGO (marco de referencia: SMA hacia abajo, OLED al frente)
+TTGO_EDGE_GAP = 4.0                  # borde SMA del PCB a la cara interna inferior
+GLASS_TO_LID = 1.5                   # cristal OLED -> cara interna de la tapa
+TTGO_CX = 30.0
+INNER_HY = W / 2.0 - WALL
+TTGO_CY = -INNER_HY + TTGO_EDGE_GAP + C.PCB_HX
+TTGO_ZF = H - GLASS_TO_LID + C.OLED_FRONT_Z_S          # cara del OLED del PCB
+FRAME = C.BoardFrame("sma_abajo", TTGO_CX, TTGO_CY, TTGO_ZF)
+M2_PILOT_R = 0.8                     # tornillo M2×6 metálico (piloto Ø1.6)
+# Apoyos en el extremo USB: el inferior se corre hacia el centro para despejar
+# la contratuerca del prensaestopas T y la tuerca de la antena.
+TTGO_PADS_S = [(-11.3, -27.0), (11.3, -30.6)]
+
+# Perforaciones inferiores (-Y). Z de centro de prensaestopas:
+GLAND_Z = 15.0
+HOLE_PG7 = 12.7
+HOLE_PG9 = 15.4
+ANT_HOLE = 11.0                      # deja pasar la tuerca moleteada de la antena
+PORTS = [
+    # (nombre, x, diámetro, z)
+    ("pH", -54.0, HOLE_PG9, GLAND_Z),    # sonda CWT-Soil-PH-V5 (cable de 4 hilos)
+    ("12V", -31.0, HOLE_PG9, GLAND_Z),   # adaptador 12 V DC
+    ("T", -12.0, HOLE_PG7, GLAND_Z),
+    ("ANT", None, ANT_HOLE, None),   # se calcula desde el eje SMA
+    ("H", 34.0, HOLE_PG7, GLAND_Z),
+]
+
+# Alero superior
+ROOF_T = 3.0
+ROOF_EXT = 18.0      # vuelo por delante de la tapa
+GUSSET_T = 3.0
+GUSSET_DEPTH = 15.0
+
+# Orejas de montaje
+EAR_EXT = 18.0
+EAR_Y = 80.0
+EAR_T = 6.0
+EAR_HOLE_R = 2.75     # M5
+EAR_HOLE_DY = 28.0
+
+# Placa de módulos atornillada al fondo: placa de conexiones 7×3 cm (borneras hacia
+# los prensaestopas), reductor 12->5 V y comparador LM393 del higrómetro.
+PLATE_X0, PLATE_X1 = -64.0, 64.0
+PLATE_Y0, PLATE_Y1 = -12.5, 46.0
+PLATE_T = 2.5
+PLATE_BOSS_H = BAY_H if BAT else 3.0
+PLATE_SCREWS = [(-58.0, -4.0), (58.0, -4.0), (58.0, 38.0), (-4.0, 40.0)]
+PLATE_Z0 = FLOOR + PLATE_BOSS_H
+PERF_C = (-6.0, 4.0)           # placa perforada 7×3 cm
+BUCK_C = (-36.0, 33.0)         # reductor LM2596 (o MP1584)
+LM393_C = (22.0, 33.0)         # comparador del higrómetro
+MODULE_STANDOFF_H = 4.0
+
+# Portapilas (variante "bateria"): esquina mínima de cada uno, a lo largo de X.
+HOLDER_GAP = 3.0                       # divisor central entre los dos portapilas
+HOLDERS_XY = [(-50.0, -11.5), (-50.0, -11.5 + S.HOLDER18650_W + HOLDER_GAP)]
+CRADLE_H = 3.0                         # altura de topes y divisor
+CRADLE_T = 1.2                         # espesor de los topes laterales exteriores
+TIE_X = [-30.0, 8.0]                   # amarres que abrazan los dos portapilas (pasan por encima)
+BMS_C = (41.0, 0.0)                    # zona del módulo de protección 1S (BMS_W en X × BMS_L en Y)
+TTGO_POST_RB = (5.5, 4.6) if BAT else (4.5, 3.8)   # radio base: postes con tornillo / apoyos
+
+
+def ant_port():
+    p, _ = FRAME.sma_axis()
+    return p.x, p.z
+
+
+# ==============================================================================
+# BAHÍA DE BATERÍAS (variante "bateria")
+# ==============================================================================
+def battery_cradle():
+    """Topes bajos en el piso para dos portapilas 1×18650, puentes para dos amarres que
+    los abrazan por encima (sujetan también las celdas) y marco que señala la zona del BMS."""
+    L, W = S.HOLDER18650_L, S.HOLDER18650_W
+    (x0, y0a), (_, y0b) = HOLDERS_XY
+    z0 = FLOOR - 0.2
+    h = CRADLE_H + 0.2
+    y_lo, y_hi = y0a, y0b + W
+    out = [
+        C.cbox(x0 + L / 2.0, y_lo - CRADLE_T / 2.0, z0, L - 12.0, CRADLE_T, h),        # tope inferior
+        C.cbox(x0 + L / 2.0, y_hi + CRADLE_T / 2.0, z0, L - 12.0, CRADLE_T, h),        # tope superior
+        C.cbox(x0 + L / 2.0, y0a + W + HOLDER_GAP / 2.0, z0, L - 12.0, HOLDER_GAP, h),  # divisor
     ]
-    wire = Part.Wire(edges)
-    return Part.Face(wire)
-
-
-def rounded_box(length, width, height, radius, z0=0.0):
-    face = make_rounded_rect_face(length, width, radius, z0)
-    return face.extrude(App.Vector(0, 0, height))
-
-
-def centered_box(cx, cy, z0, lx, ly, lz):
-    return Part.makeBox(lx, ly, lz, App.Vector(cx - lx / 2.0, cy - ly / 2.0, z0))
-
-
-def cyl_z(cx, cy, z0, radius, height):
-    return Part.makeCylinder(radius, height, App.Vector(cx, cy, z0), App.Vector(0, 0, 1))
-
-
-def cyl_y(cx, y0, cz, radius, length):
-    return Part.makeCylinder(radius, length, App.Vector(cx, y0, cz), App.Vector(0, 1, 0))
+    for (hx, hy) in HOLDERS_XY:                                                     # topes de extremo
+        for ex in (hx - 0.8, hx + L + 0.8):
+            out.append(C.cbox(ex, hy + W / 2.0, z0, 1.6, W - 6.0, h))
+    for tx in TIE_X:
+        out.append(C.zip_tie_bridge(tx, y_lo - CRADLE_T - 3.6, FLOOR - 0.2, tunnel_axis="y"))
+        out.append(C.zip_tie_bridge(tx, y_hi + CRADLE_T + 3.6, FLOOR - 0.2, tunnel_axis="y"))
+    frame = C.cbox(BMS_C[0], BMS_C[1], z0, S.BMS_W, S.BMS_L, 0.8).cut(
+        C.cbox(BMS_C[0], BMS_C[1], z0 - 1.0, S.BMS_W - 1.6, S.BMS_L - 1.6, 3.0))
+    out.append(frame)
+    return out
 
 
 # ==============================================================================
-# CONSTRUCCIÓN DE PIEZAS
+# BASE
 # ==============================================================================
-def build_emisor_base():
-    # 1. Cuerpo principal redondeado
-    outer = rounded_box(L, W, H_BASE, R_OUT, 0.0)
+def build_base():
+    inner_l = L - 2 * WALL
+    inner_w = W - 2 * WALL
+    body = C.rbox(L, W, H, R_OUT)
 
-    # 2. Orejas laterales de montaje a estaca/poste (X = +/- L/2)
-    ear_ext = 18.0
-    ear_y = 62.0
-    ear_t = 6.0
-    flange = rounded_box(L + 2.0 * ear_ext, ear_y, ear_t, 5.0, 0.0)
-    body = outer.fuse(flange)
+    # Orejas laterales en la cara trasera
+    ears = C.rbox(L + 2 * EAR_EXT, EAR_Y, EAR_T, 5.0)
+    # Alero superior (losa vertical en impresión) + dos cartelas
+    # losa del alero separada 0.4 mm de la tapa; unida a la pared superior solo bajo Z = H
+    roof = C.cbox(0, W / 2.0 + 0.4 + ROOF_T / 2.0, 0.0, L, ROOF_T, H + LID_T + ROOF_EXT).fuse(
+        C.cbox(0, W / 2.0 + 0.2, 0.0, L - 2.0, 0.5, H))
+    z_lid_out = H + LID_T + 0.2
+    z_top = H + LID_T + ROOF_EXT
+    gussets = []
+    for sx in (-1, 1):
+        x0 = sx * (L / 2.0) - (GUSSET_T if sx > 0 else 0.0)
+        gussets.append(C.prism_yz([(W / 2.0 + 0.5, z_lid_out), (W / 2.0 + 0.5, z_top),
+                                   (W / 2.0 - GUSSET_DEPTH, z_top)], x0, GUSSET_T))
+    body = C.fuse_all(body, [ears, roof] + gussets)
 
-    # 3. Collarín superior antigoteo para antena SMA (+Y)
-    sma_boss = cyl_y(SMA_X, W / 2.0 - 2.0, SMA_Z, 7.2, 7.0)
-    body = body.fuse(sma_boss)
+    # Cavidad: parte baja con pared WALL, chaflán 45°, borde superior RIM_W
+    z_ch0 = H - RIM_H - RIM_CHAMFER
+    cav_low = C.rbox(inner_l, inner_w, z_ch0 - FLOOR + 0.01, R_OUT - WALL, FLOOR)
+    cham = Part.makeLoft([
+        Part.Wire(C.rrect_face(inner_l, inner_w, R_OUT - WALL, z_ch0).OuterWire.Edges),
+        Part.Wire(C.rrect_face(L - 2 * RIM_W, W - 2 * RIM_W, max(1.0, R_OUT - RIM_W), H - RIM_H).OuterWire.Edges),
+    ], True)
+    cav_top = C.rbox(L - 2 * RIM_W, W - 2 * RIM_W, RIM_H + 1.0, max(1.0, R_OUT - RIM_W), H - RIM_H - 0.01)
+    body = body.cut(cav_low).cut(cham).cut(cav_top)
 
-    # 4. Vaciar cavidad interior dejando borde superior más grueso (RIM_W) para empaque
-    inner_lower = rounded_box(
-        L - 2.0 * WALL, W - 2.0 * WALL, H_BASE - FLOOR - RIM_H, max(2.0, R_OUT - WALL), FLOOR
-    )
-    inner_upper = rounded_box(
-        L - 2.0 * RIM_W, W - 2.0 * RIM_W, RIM_H + 2.0, max(2.0, R_OUT - RIM_W), H_BASE - RIM_H - 0.5
-    )
-    body = body.cut(inner_lower).cut(inner_upper)
+    adds = []
+    # Torres M3 de la tapa, unidas a las esquinas
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bx, by = sx * (L / 2.0 - BOSS_OFF), sy * (W / 2.0 - BOSS_OFF)
+            adds.append(C.cyl_z(bx, by, FLOOR - 0.2, BOSS_R, H - FLOOR + 0.2 - 0.01))
+            cx = (bx + sx * (L / 2.0 - WALL + 0.5)) / 2.0
+            cy = (by + sy * (W / 2.0 - WALL + 0.5)) / 2.0
+            adds.append(C.cbox(cx, cy, FLOOR - 0.2, abs(sx * (L / 2.0 - WALL + 0.5) - bx),
+                               abs(sy * (W / 2.0 - WALL + 0.5) - by), H - FLOOR + 0.2 - 0.01))
 
-    # 5. Canal perimetral para empaque TPU/silicona en la cara superior (Z = H_BASE)
-    g_out_l = L - 2.0 * (GROOVE_OFFSET - GROOVE_W / 2.0)
-    g_out_w = W - 2.0 * (GROOVE_OFFSET - GROOVE_W / 2.0)
-    g_in_l = L - 2.0 * (GROOVE_OFFSET + GROOVE_W / 2.0)
-    g_in_w = W - 2.0 * (GROOVE_OFFSET + GROOVE_W / 2.0)
-    groove_ring = rounded_box(g_out_l, g_out_w, GROOVE_D + 0.5, max(1.5, R_OUT - 2.0), H_BASE - GROOVE_D).cut(
-        rounded_box(g_in_l, g_in_w, GROOVE_D + 1.5, max(1.0, R_OUT - 4.0), H_BASE - GROOVE_D - 0.5)
-    )
-    body = body.cut(groove_ring)
+    # Postes TTGO: 2 con tornillo M2 en el extremo de agujeros + 2 apoyos en el extremo USB
+    z_back = FRAME.pcb_back_z()
+    for (xs, ys) in C.TTGO_HOLES_S:
+        p = FRAME.pt(xs, ys)
+        adds.append(C.standoff(p.x, p.y, FLOOR - 0.2, z_back, 2.8, TTGO_POST_RB[0], M2_PILOT_R, 8.0))
+    for (xs, ys) in TTGO_PADS_S:
+        p = FRAME.pt(xs, ys)
+        adds.append(C.standoff(p.x, p.y, FLOOR - 0.2, z_back, 2.2, TTGO_POST_RB[1]))
+    ha, hb = FRAME.pt(*C.TTGO_HOLES_S[0]), FRAME.pt(*C.TTGO_HOLES_S[1])
+    if BAT:
+        # Nervadura alta entre los dos postes largos; termina 8 mm bajo la placa para no
+        # tocar los componentes traseros. Se funde con los postes antes del resto.
+        web = C.cbox(ha.x, (ha.y + hb.y) / 2.0, FLOOR - 0.2, 2.4, abs(hb.y - ha.y), z_back - 8.0 - FLOOR)
+        i_post = len(adds) - 4                       # los dos postes con tornillo (antes de los apoyos)
+        tall = adds[i_post].fuse(adds[i_post + 1]).fuse(web).removeSplitter()
+        adds = adds[:i_post] + [tall] + adds[i_post + 2:]
+    else:
+        adds.append(C.cbox(ha.x, (ha.y + hb.y) / 2.0, FLOOR - 0.2, 2.4, abs(hb.y - ha.y), 12.0))
 
-    # 6. Cuatro torres M3 en esquinas internas
-    for sx in (-1.0, 1.0):
-        for sy in (-1.0, 1.0):
-            bx = sx * BOSS_X
-            by = sy * BOSS_Y
-            boss = cyl_z(bx, by, FLOOR - 0.2, BOSS_R, H_BASE - FLOOR + 0.2)
-            body = body.fuse(boss)
+    # Torretas de la placa de módulos (en la variante con batería son columnas)
+    for (x, y) in PLATE_SCREWS:
+        if BAT:
+            adds.append(C.standoff(x, y, FLOOR - 0.2, FLOOR + PLATE_BOSS_H, 4.0, 5.0))
+        else:
+            adds.append(C.cyl_z(x, y, FLOOR - 0.2, 4.0, PLATE_BOSS_H + 0.2))
 
-    # 7. Soportes internos para placa TTGO LoRa32 V2.1 (4 torres + tope lateral)
-    ttgo_post_h = TTGO_Z_PCB - FLOOR
-    for dx in (-TTGO_L / 2.0 + 3.0, TTGO_L / 2.0 - 3.0):
-        for dy in (-TTGO_W / 2.0 + 2.8, TTGO_W / 2.0 - 2.8):
-            post = cyl_z(TTGO_CX + dx, TTGO_CY + dy, FLOOR - 0.2, 3.0, ttgo_post_h + 0.2)
-            body = body.fuse(post)
-    # Rieles guía en los bordes cortos del PCB
-    for sx in (-1.0, 1.0):
-        rail = centered_box(
-            TTGO_CX + sx * (TTGO_L / 2.0 + 1.4), TTGO_CY, TTGO_Z_PCB - 3.0, 2.4, 18.0, 6.5
-        )
-        body = body.fuse(rail)
+    if BAT:
+        adds += battery_cradle()
 
-    # 8. Dos postes M3 para bandeja modular inferior (bornera 5V / futura 18650)
-    for sx in (-1.0, 1.0):
-        bay_post = cyl_z(BAY_CX + sx * 34.0, BAY_CY, FLOOR - 0.2, 4.2, 8.0)
-        body = body.fuse(bay_post)
+    # Refuerzo exterior alrededor de los pasos inferiores (asiento plano de prensaestopas)
+    body = C.fuse_all(body, adds)
 
-    # 9. Perforaciones M3 en esquinas, TTGO y bandeja modular
-    for sx in (-1.0, 1.0):
-        for sy in (-1.0, 1.0):
-            hole = cyl_z(sx * BOSS_X, sy * BOSS_Y, H_BASE - 13.0, M3_INSERT_R, 14.0)
-            body = body.cut(hole)
+    # Canal del empaque (después de las torres para que las atraviese limpio)
+    cuts = [C.rring(L - 2 * GROOVE_C, W - 2 * GROOVE_C, R_OUT - GROOVE_C, GROOVE_W, GROOVE_D + 1.0, H - GROOVE_D)]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bx, by = sx * (L / 2.0 - BOSS_OFF), sy * (W / 2.0 - BOSS_OFF)
+            cuts.append(C.cyl_z(bx, by, H - 13.0, M3_PILOT_R, 14.0))
+    for (x, y) in PLATE_SCREWS:
+        cuts.append(C.cyl_z(x, y, 1.0, 1.3, FLOOR + PLATE_BOSS_H))   # M3×6 autorroscante
 
-    for dx in (-TTGO_L / 2.0 + 3.0, TTGO_L / 2.0 - 3.0):
-        for dy in (-TTGO_W / 2.0 + 2.8, TTGO_W / 2.0 - 2.8):
-            hole = cyl_z(TTGO_CX + dx, TTGO_CY + dy, TTGO_Z_PCB - 8.0, 1.15, 9.0)
-            body = body.cut(hole)
+    # Pasos inferiores
+    ax, az = ant_port()
+    for name, x, d, z in PORTS:
+        if name == "ANT":
+            x, z = ax, az
+            cuts.append(C.teardrop_y(x, -W / 2.0 - 2.0, z, d / 2.0, WALL + RIM_W + 4.0))
+        else:
+            cuts.append(C.teardrop_y(x, -W / 2.0 - 2.0, z, d / 2.0, WALL + 4.0))
 
-    for sx in (-1.0, 1.0):
-        hole = cyl_z(BAY_CX + sx * 34.0, BAY_CY, FLOOR + 1.0, M3_INSERT_R, 11.0)
-        body = body.cut(hole)
+    # Orejas: M5 + ranura vertical para abrazadera o amarre
+    for sx in (-1, 1):
+        ex = sx * (L / 2.0 + EAR_EXT / 2.0)
+        for sy in (-1, 1):
+            cuts.append(C.cyl_z(ex, sy * EAR_HOLE_DY, -1.0, EAR_HOLE_R, EAR_T + 2.0))
+        cuts.append(C.cbox(ex, 0.0, -1.0, 4.5, 16.0, EAR_T + 2.0))
 
-    # 10. Agujeros de prensaestopas en cara inferior (-Y)
-    glands = [
-        (GLAND_5V_X, GLAND_5V_R),
-        (GLAND_T_X, GLAND_PG7_R),
-        (GLAND_H_X, GLAND_PG7_R),
-        (GLAND_PH_X, GLAND_PG7_R),
-    ]
-    for gx, gr in glands:
-        bore = cyl_y(gx, -W / 2.0 - 2.0, GLAND_Z, gr, WALL + 6.0)
-        body = body.cut(bore)
+    body = C.cut_all(body, cuts)
 
-    # 11. Agujero SMA en cara superior (+Y)
-    sma_bore = cyl_y(SMA_X, W / 2.0 - WALL - 3.0, SMA_Z, SMA_BORE_R, WALL + 12.0)
-    body = body.cut(sma_bore)
-
-    # 12. Perforaciones y ranuras para amarres en orejas laterales
-    for sx in (-1.0, 1.0):
-        ex = sx * (L / 2.0 + ear_ext / 2.0)
-        for sy in (-1.0, 1.0):
-            body = body.cut(cyl_z(ex, sy * 20.0, -1.0, 2.6, ear_t + 2.0))
-        slot = centered_box(ex, 0.0, -1.0, 4.5, 16.0, ear_t + 2.0)
-        body = body.cut(slot)
+    # Rótulos en bajo relieve en la cara inferior exterior, por encima (hacia el frente)
+    # de la brida de cada prensaestopas para que no queden tapados.
+    flange_r = {"pH": 11.0, "12V": 11.0, "T": 8.5, "H": 8.5, "ANT": 6.5}
+    labels = []
+    for name, x, d, z in PORTS:
+        if name == "ANT":
+            x, z = ax, az
+        t = branding.make_text_cutout(name, 0.0, 0.0, 0.0, font_size=4.0, depth=0.5, align="center")
+        if t is None:
+            continue
+        # texto creado en XY (normal +Z) -> cara -Y; lectura +X, arriba +Z: no queda en espejo
+        t.rotate(App.Vector(0, 0, 0), App.Vector(1, 0, 0), 90)
+        t.translate(App.Vector(x, -W / 2.0, z + flange_r[name] + 3.0))
+        labels.append(t)
+    if labels:
+        body = C.cut_all(body, labels)
 
     return body.removeSplitter()
 
 
-def build_emisor_tapa():
-    # 1. Placa principal de tapa
-    lid = rounded_box(L, W, LID_T, R_OUT, H_BASE)
+# ==============================================================================
+# TAPA (se imprime con la cara exterior sobre la cama: sin soportes)
+# ==============================================================================
+def lid_window_center():
+    p = FRAME.pt(*C.OLED_ACTIVE_C_S)
+    return p.x, p.y
 
-    # 2. Lengüeta perimetral de compresión hacia el canal de empaque
-    t_w = 1.6
-    t_out_l = L - 2.0 * (GROOVE_OFFSET - t_w / 2.0)
-    t_out_w = W - 2.0 * (GROOVE_OFFSET - t_w / 2.0)
-    t_in_l = L - 2.0 * (GROOVE_OFFSET + t_w / 2.0)
-    t_in_w = W - 2.0 * (GROOVE_OFFSET + t_w / 2.0)
-    tongue = rounded_box(t_out_l, t_out_w, 1.8, max(1.5, R_OUT - 2.2), H_BASE - 1.6).cut(
-        rounded_box(t_in_l, t_in_w, 2.4, max(1.0, R_OUT - 3.8), H_BASE - 1.9)
-    )
+
+def build_lid():
+    lid = C.rbox(L, W, LID_T, R_OUT, H)
+    tongue = C.rring(L - 2 * GROOVE_C, W - 2 * GROOVE_C, R_OUT - GROOVE_C, TONGUE_BAND, TONGUE_H + 0.01, H - TONGUE_H)
     lid = lid.fuse(tongue)
 
-    # 3. Visera protectora superior contra sol y lluvia (sobre el borde +Y, rasante y robusta)
-    visor_l = 104.0
-    visor_depth = 15.0
-    visor_top = centered_box(0.0, W / 2.0 - 4.0, H_BASE + LID_T - 0.5, visor_l, 4.0, visor_depth + 0.5)
-    visor_left = centered_box(-visor_l / 2.0 + 2.0, W / 2.0 - 12.0, H_BASE + LID_T - 0.5, 4.0, 18.0, visor_depth + 0.5)
-    visor_right = centered_box(visor_l / 2.0 - 2.0, W / 2.0 - 12.0, H_BASE + LID_T - 0.5, 4.0, 18.0, visor_depth + 0.5)
-    lid = lid.fuse(visor_top).fuse(visor_left).fuse(visor_right)
+    wx, wy = lid_window_center()
+    pl, pw, pd = LENS_POCKET
+    pocket = C.cbox(wx, wy, H - 0.5, pl, pw, pd + 0.5)
+    z_skin = H + pd
+    inner = C.rrect_face(WIN[0], WIN[1], 1.0, z_skin - 0.01, wx, wy)
+    outer = C.rrect_face(WIN[0] + 2 * WIN_CHAMFER, WIN[1] + 2 * WIN_CHAMFER, 1.0 + WIN_CHAMFER, H + LID_T + 0.01, wx, wy)
+    window = Part.makeLoft([Part.Wire(inner.OuterWire.Edges), Part.Wire(outer.OuterWire.Edges)], True)
+    lid = lid.cut(pocket).cut(window)
 
-    # 4. Ventana OLED + rebaje interno para acrílico/policarbonato transparente
-    win_cut = centered_box(OLED_WIN_CX, OLED_WIN_CY, H_BASE - 2.0, OLED_WIN_L, OLED_WIN_W, LID_T + 4.0)
-    lens_pocket = centered_box(OLED_WIN_CX, OLED_WIN_CY, H_BASE - 0.5, OLED_WIN_L + 6.0, OLED_WIN_W + 6.0, 2.3)
-    lid = lid.cut(win_cut).cut(lens_pocket)
+    cuts = []
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bx, by = sx * (L / 2.0 - BOSS_OFF), sy * (W / 2.0 - BOSS_OFF)
+            cuts.append(C.cyl_z(bx, by, H - 2.0, M3_CLEAR_R, LID_T + 4.0))
+            cuts.append(C.cyl_z(bx, by, H + LID_T - M3_HEAD_D, M3_HEAD_R, M3_HEAD_D + 1.0))
+    lid = C.cut_all(lid, cuts)
 
-    # 5. Cuatro agujeros avellanados M3 en esquinas
-    for sx in (-1.0, 1.0):
-        for sy in (-1.0, 1.0):
-            bx = sx * BOSS_X
-            by = sy * BOSS_Y
-            lid = lid.cut(cyl_z(bx, by, H_BASE - 2.0, M3_CLEAR_R, LID_T + 4.0))
-            lid = lid.cut(cyl_z(bx, by, H_BASE + LID_T - 2.2, M3_HEAD_R, 3.0))
-
-    # 6. Vaciado en bajo relieve (0.65 mm): Logo SENA + Maestría en Educación Sostenible y Gestión Ambiental Territorial
     mark = branding.make_institutional_mark(
-        cx_logo=-42.0,
-        cy_logo=-19.0,
-        cx_text=-30.0,
-        cy_text=-19.0,
-        z_top=H_BASE + LID_T,
-        logo_size=13.0,
-        sena_font=3.0,
-        text_font=3.4,
-        line_gap=5.2,
-        text_align="left",
-        max_text_width=78.0,
-        depth=0.65,
+        cx_text=-62.0, cy_text=32.0, z_top=H + LID_T, text_font=4.0,
+        line_gap=6.2, text_align="left", max_text_width=96.0, depth=0.6,
     )
     lid = lid.cut(mark)
-
+    t = branding.make_text_cutout("CompostIOT · Nodo emisor", -62.0, 16.0, H + LID_T,
+                                  font_size=4.0, depth=0.6, align="left")
+    if t is not None:
+        lid = lid.cut(t)
     return lid.removeSplitter()
 
 
-def build_emisor_empaque():
-    g_w = 1.8
-    g_out_l = L - 2.0 * (GROOVE_OFFSET - g_w / 2.0)
-    g_out_w = W - 2.0 * (GROOVE_OFFSET - g_w / 2.0)
-    g_in_l = L - 2.0 * (GROOVE_OFFSET + g_w / 2.0)
-    g_in_w = W - 2.0 * (GROOVE_OFFSET + g_w / 2.0)
-    gasket = rounded_box(g_out_l, g_out_w, 2.2, max(1.5, R_OUT - 2.1), H_BASE - 2.0).cut(
-        rounded_box(g_in_l, g_in_w, 3.0, max(1.0, R_OUT - 3.9), H_BASE - 2.4)
-    )
-    return gasket
+def build_lens_ref():
+    wx, wy = lid_window_center()
+    a, b, c = LENS_SIZE
+    return C.cbox(wx, wy, H, a, b, c)
 
 
-def build_tapon_ph():
-    """Tapón ciego imprimible para sellar el puerto PG7 de pH cuando la pila no usa sonda de pH."""
-    cap = cyl_y(GLAND_PH_X, -W / 2.0 - 3.0, GLAND_Z, GLAND_PG7_R + 3.0, 3.2)
-    shank = cyl_y(GLAND_PH_X, -W / 2.0 - 0.2, GLAND_Z, GLAND_PG7_R - 0.2, 9.0)
-    return cap.fuse(shank)
+# ==============================================================================
+# EMPAQUE, PASACABLE Y TAPÓN (TPU 95A)
+# ==============================================================================
+def build_gasket():
+    z0 = H - GROOVE_D
+    return C.rring(L - 2 * GROOVE_C, W - 2 * GROOVE_C, R_OUT - GROOVE_C, GASKET_BAND, GASKET_H, z0)
 
 
-def build_soporte_modular_18650():
-    """Bandeja modular inferior: soporta bornera 5V hoy o portapilas 1x18650 en el futuro."""
-    z0 = FLOOR + 7.8
-    plate = centered_box(BAY_CX, BAY_CY, z0, BAY_L, BAY_W, 2.8)
-    wall_f = centered_box(BAY_CX, BAY_CY + BAY_W / 2.0 - 1.3, z0 + 2.6, BAY_L - 12.0, 2.6, 13.0)
-    wall_b = centered_box(BAY_CX, BAY_CY - BAY_W / 2.0 + 1.3, z0 + 2.6, BAY_L - 12.0, 2.6, 13.0)
-    tray = plate.fuse(wall_f).fuse(wall_b)
-    for sx in (-1.0, 1.0):
-        tray = tray.cut(cyl_z(BAY_CX + sx * 34.0, BAY_CY, z0 - 1.0, 1.75, 5.0))
-    return tray.removeSplitter()
+def place_on_bottom(shape, x, z):
+    """Las piezas de paso se modelan con eje +Z y origen en la cara exterior;
+    aquí se llevan al agujero de la cara inferior (eje -Y hacia afuera)."""
+    s = shape.copy()
+    s.rotate(App.Vector(0, 0, 0), App.Vector(1, 0, 0), 90)  # +Z -> -Y
+    s.translate(App.Vector(x, -W / 2.0, z))
+    return s
 
 
-def build_ref_hardware():
-    """Sólidos de referencia visual (TTGO LoRa32 V2.1 + antena 433 MHz + celda 18650 opcional)."""
-    pcb = centered_box(TTGO_CX, TTGO_CY, TTGO_Z_PCB, TTGO_L, TTGO_W, 1.6)
-    oled = centered_box(OLED_WIN_CX, OLED_WIN_CY, TTGO_Z_PCB + 1.6, 27.3, 19.0, 4.0)
-    sma_hex = cyl_y(SMA_X, W / 2.0 + 5.0, SMA_Z, 4.2, 8.0)
-    antenna = cyl_y(SMA_X, W / 2.0 + 13.0, SMA_Z, 5.0, 52.0)
-    cell_18650 = Part.makeCylinder(
-        9.2, 65.0, App.Vector(BAY_CX - 32.5, BAY_CY, FLOOR + 10.6 + 9.2), App.Vector(1, 0, 0)
-    )
-    return pcb, oled, sma_hex.fuse(antenna), cell_18650
+# ==============================================================================
+# PLACA DE MÓDULOS
+# ==============================================================================
+def build_module_plate():
+    plate = C.cbox((PLATE_X0 + PLATE_X1) / 2.0, (PLATE_Y0 + PLATE_Y1) / 2.0, PLATE_Z0,
+                   PLATE_X1 - PLATE_X0, PLATE_Y1 - PLATE_Y0, PLATE_T)
+    z_top = PLATE_Z0 + PLATE_T
+    adds, cuts = [], []
+    for (x, y) in PLATE_SCREWS:
+        cuts.append(C.cyl_z(x, y, PLATE_Z0 - 1.0, 1.7, PLATE_T + 2.0))
+        cuts.append(C.cyl_z(x, y, z_top - 1.4, 3.1, 2.0))   # asiento cabeza M3 cilíndrica
+
+    if not BAT:
+        # Reductor: marco de 1.2 mm + 2 ranuras para un amarre que pasa por debajo de la placa
+        bl, bw = S.BUCK_L + 0.8, S.BUCK_W + 0.8
+        frame = C.cbox(BUCK_C[0], BUCK_C[1], z_top - 0.1, bl + 3.2, bw + 3.2, 1.3).cut(
+            C.cbox(BUCK_C[0], BUCK_C[1], z_top - 1.0, bl, bw, 3.0))
+        adds.append(frame)
+        for sy in (-1, 1):
+            cuts.append(C.cbox(BUCK_C[0], BUCK_C[1] + sy * (bw / 2.0 + 3.4), PLATE_Z0 - 1.0, 4.6, 2.2, PLATE_T + 4.0))
+    else:
+        # Sin reductor: ventana grande para pasar los cables de la batería y ver los portapilas.
+        # No lleva marco: el reductor no tiene dónde montarse en esta variante.
+        cuts.append(C.cbox(BUCK_C[0], BUCK_C[1] - 1.0, PLATE_Z0 - 1.0, 40.0, 18.0, PLATE_T + 2.0))
+    # Comparador LM393: un separador M3 en su agujero + apoyo en el otro extremo + amarre
+    hx, hy = LM393_C[0] + S.LM393_HOLE[0], LM393_C[1] + S.LM393_HOLE[1]
+    adds.append(C.standoff(hx, hy, z_top - 0.1, z_top + MODULE_STANDOFF_H, 2.8, 3.6, 1.3, MODULE_STANDOFF_H + 1.0))
+    adds.append(C.cbox(LM393_C[0] + S.LM393_L / 2.0 - 8.0, LM393_C[1], z_top - 0.1, 3.0, S.LM393_W - 2.0,
+                       MODULE_STANDOFF_H + 0.1))
+    for sy in (-1, 1):
+        cuts.append(C.cbox(LM393_C[0] + 4.0, LM393_C[1] + sy * (S.LM393_W / 2.0 + 2.6), PLATE_Z0 - 1.0, 4.6, 2.2,
+                           PLATE_T + 2.0))
+    # Placa perforada 7×3 cm (tornillo M2×6 autorroscante)
+    for (dx, dy) in S.PERF_HOLES:
+        x = PERF_C[0] + dx
+        y = PERF_C[1] + dy
+        adds.append(C.standoff(x, y, z_top - 0.1, z_top + MODULE_STANDOFF_H, 2.4, 3.2, 0.8, MODULE_STANDOFF_H + 1.0))
+
+    plate = C.fuse_all(plate, adds)
+
+    # Aligeramientos (ahorran material y dejan ver el cableado)
+    cuts.append(C.cbox(PERF_C[0], PERF_C[1], PLATE_Z0 - 1.0, 54.0, 16.0, PLATE_T + 2.0))
+    cuts.append(C.cbox(48.0, 17.0, PLATE_Z0 - 1.0, 16.0, 36.0, PLATE_T + 2.0))
+    plate = C.cut_all(plate, cuts)
+
+    t = branding.make_text_cutout("CIOT-E4B" if BAT else "CIOT-E4", 48.0, PLATE_Y1 - 4.0, z_top, font_size=3.0,
+                                  depth=0.4)
+    if t is not None:
+        plate = plate.cut(t)
+    return plate.removeSplitter()
 
 
-def add_part(doc, name, shape, color, transparency=0):
-    obj = doc.addObject("Part::Feature", name)
-    obj.Shape = shape
-    if App.GuiUp:
-        obj.ViewObject.ShapeColor = color
-        obj.ViewObject.Transparency = transparency
-    return obj
+# ==============================================================================
+# REFERENCIAS (no se imprimen)
+# ==============================================================================
+def ref_buck():
+    return S.buck_ref(BUCK_C[0], BUCK_C[1], PLATE_Z0 + PLATE_T + 1.0)
 
 
-def main():
-    os.makedirs(OUT_DIR, exist_ok=True)
-    os.makedirs(RENDER_DIR, exist_ok=True)
+def ref_lm393():
+    return S.lm393_ref(LM393_C[0], LM393_C[1], PLATE_Z0 + PLATE_T + MODULE_STANDOFF_H)
 
-    doc_name = "CompostIOT_NodoEmisor"
+
+def ref_perfboard():
+    z0 = PLATE_Z0 + PLATE_T + MODULE_STANDOFF_H
+    return S.perfboard_ref(PERF_C[0], PERF_C[1], z0)
+
+
+def ref_glands():
+    out = []
+    for name, x, d, z in PORTS:
+        if name in ("pH", "12V", "T", "H"):
+            kind = "PG9" if name in ("pH", "12V") else "PG7"
+            out.append((name, place_on_bottom(S.gland_ref(kind, WALL), x, z)))
+    return out
+
+
+def build_all():
+    parts = {
+        N("Emisor_Base"): build_base(),
+        "Emisor_Tapa": build_lid(),
+        "Emisor_Empaque_TPU": build_gasket(),
+        "Emisor_Tapon_PG9_TPU": place_on_bottom(S.build_blank_plug(HOLE_PG9, WALL), -54.0, GLAND_Z),
+        N("Emisor_Placa_Modulos"): build_module_plate(),
+        "Sonda_Humedad_Capuchon": S.build_fork_cap(),
+    }
+    return parts
+
+
+# Piezas que se exportan como STL en OUT_DIR. En la variante con batería solo las
+# nuevas: tapa, empaque, tapones y capuchón se imprimen de emisor/.
+EXPORT_PARTS = ["EmisorBat_Base", "EmisorBat_Placa_Modulos"] if BAT else None
+
+
+PRINT_ORIENT = {
+    # rotaciones para dejar cada STL apoyado en su cara correcta sobre la cama
+    "Emisor_Base": None,                                 # fondo sobre la cama
+    "EmisorBat_Base": None,
+    "EmisorBat_Placa_Modulos": None,
+    "Emisor_Tapa": ("flip",),                            # cara exterior sobre la cama
+    "Emisor_Empaque_TPU": None,
+    "Emisor_Tapon_PG9_TPU": ("bed_from_bottom",),
+    "Emisor_Placa_Modulos": None,
+    "Sonda_Humedad_Capuchon": None,
+}
+
+
+def orient_for_print(name, shape):
+    s = shape.copy()
+    rule = PRINT_ORIENT.get(name)
+    if rule == ("flip",):
+        s.rotate(App.Vector(0, 0, 0), App.Vector(1, 0, 0), 180)
+    elif rule == ("bed_from_bottom",):
+        # eje del pasacable apunta a -Y: girarlo para que apunte a +Z (brida exterior en cama)
+        s.rotate(App.Vector(0, 0, 0), App.Vector(1, 0, 0), -90)
+    bb = s.BoundBox
+    s.translate(App.Vector(-(bb.XMin + bb.XMax) / 2.0, -(bb.YMin + bb.YMax) / 2.0, -bb.ZMin))
+    return s
+
+
+def export(parts, out_dir=OUT_DIR):
+    import MeshPart
+    os.makedirs(out_dir, exist_ok=True)
+    names = [k for k in parts if EXPORT_PARTS is None or k in EXPORT_PARTS]
+    for name in names:
+        s = orient_for_print(name, parts[name])
+        mesh = MeshPart.meshFromShape(Shape=s, LinearDeflection=0.05, AngularDeflection=0.15, Relative=False)
+        mesh.write(os.path.join(out_dir, name + ".stl"))
+    comp = [parts[k] for k in names]
+    Part.makeCompound(comp).exportStep(os.path.join(out_dir, STEP_NAME))
+
+
+def build_refs():
+    """Sólidos de referencia (no se imprimen) en posición de ensamble."""
+    refs = {}
+    for k, v in C.ttgo_ref_parts(FRAME).items():
+        refs["ttgo_" + k] = v
+    if not BAT:
+        for k, v in ref_buck().items():
+            refs["buck_" + k] = v
+    else:
+        for i, (hx, hy) in enumerate(HOLDERS_XY, 1):
+            for k, v in S.holder18650_ref(hx, hy, FLOOR).items():
+                refs["%s_%d" % (k, i)] = v
+        refs["bms"] = S.bms_ref(BMS_C[0], BMS_C[1], FLOOR)
+    for k, v in ref_lm393().items():
+        refs["lm393_" + k] = v
+    for k, v in ref_perfboard().items():
+        refs["perf_" + k] = v
+    refs["acrilico"] = build_lens_ref()
+    for n, g in ref_glands():
+        refs["prensaestopas_" + n] = g
+    return refs
+
+
+CHECK_SKIP = ["Emisor_Tapon_PG9_TPU", "Sonda_Humedad_Capuchon"]
+CHECK_PAIRS = [("Emisor_Tapa", N("Emisor_Base")), ("Emisor_Empaque_TPU", N("Emisor_Base")),
+               ("Emisor_Empaque_TPU", "Emisor_Tapa"), (N("Emisor_Placa_Modulos"), N("Emisor_Base")),
+               ("Emisor_Tapon_PG9_TPU", N("Emisor_Base"))]
+
+
+def save_fcstd(parts, refs=None, out_dir=OUT_DIR):
+    doc_name = DOC_NAME
     if doc_name in App.listDocuments():
         App.closeDocument(doc_name)
     doc = App.newDocument(doc_name)
-
-    base = add_part(doc, "Emisor_Base", build_emisor_base(), (0.12, 0.40, 0.25))          # Verde SENA exterior
-    tapa = add_part(doc, "Emisor_Tapa", build_emisor_tapa(), (0.92, 0.94, 0.93), 15)      # Gris claro solar
-    empaque = add_part(doc, "Emisor_Empaque_TPU", build_emisor_empaque(), (0.85, 0.37, 0.05))  # Naranja técnico
-    tapon = add_part(doc, "Emisor_Tapon_pH", build_tapon_ph(), (0.85, 0.37, 0.05))
-    soporte = add_part(doc, "Emisor_Soporte_18650", build_soporte_modular_18650(), (0.25, 0.32, 0.30))
-
-    pcb_s, oled_s, ant_s, cell_s = build_ref_hardware()
-    ref_group = doc.addObject("App::DocumentObjectGroup", "Ref_Hardware_NoImprimir")
-    ref_pcb = add_part(doc, "Ref_TTGO_LoRa32_PCB", pcb_s, (0.10, 0.12, 0.14))
-    ref_oled = add_part(doc, "Ref_OLED_096", oled_s, (0.05, 0.25, 0.45))
-    ref_ant = add_part(doc, "Ref_Antena_433MHz", ant_s, (0.15, 0.15, 0.15))
-    ref_cell = add_part(doc, "Ref_Celda_18650_Opcional", cell_s, (0.20, 0.65, 0.35), 25)
-    for r in (ref_pcb, ref_oled, ref_ant, ref_cell):
-        ref_group.addObject(r)
-
+    for name, shape in parts.items():
+        o = doc.addObject("Part::Feature", name)
+        o.Shape = shape
+    grp = doc.addObject("App::DocumentObjectGroup", "Referencias_NoImprimir")
+    for n, s in (refs or build_refs()).items():
+        o = doc.addObject("Part::Feature", "Ref_" + n)
+        o.Shape = s
+        grp.addObject(o)
     doc.recompute()
+    path = os.path.join(out_dir, DOC_NAME + ".FCStd")
+    doc.saveAs(path)
+    App.closeDocument(doc_name)
+    return path
 
-    # Guardar documento paramétrico .FCStd
-    fcstd_path = os.path.join(OUT_DIR, "CompostIOT_NodoEmisor.FCStd")
-    doc.saveAs(fcstd_path)
 
-    # Exportar STEP conjunto imprimible y STLs individuales
-    printable = [base, tapa, empaque, tapon, soporte]
-    step_path = os.path.join(OUT_DIR, "CompostIOT_NodoEmisor_Imprimible.step")
-    Part.export(printable, step_path)
-
-    for obj in printable:
-        stl_path = os.path.join(OUT_DIR, f"{obj.Name}.stl")
-        mesh = MeshPart.meshFromShape(Shape=obj.Shape, LinearDeflection=0.1, AngularDeflection=0.2, Relative=False)
-        mesh.write(stl_path)
-
-    # Renderizar vista ensamblada y vista explosionada tipo LEGO para Typst
-    if App.GuiUp:
-        view = Gui.ActiveDocument.ActiveView
-        view.viewIsometric()
-        view.fitAll()
-        view.saveImage(os.path.join(RENDER_DIR, "emisor_ensamblado.png"), 1400, 1000, "White")
-
-        # Vista explosionada tipo LEGO (separación amplia para ver todas las piezas sin solape)
-        tapa.ViewObject.Transparency = 0
-        tapa.Placement.Base.z = 92.0
-        empaque.Placement.Base.z = 62.0
-        ref_pcb.Placement.Base.z = 32.0
-        ref_oled.Placement.Base.z = 32.0
-        soporte.Placement.Base.z = 22.0
-        ref_cell.Placement.Base.z = 44.0
-        ref_ant.Placement.Base.y = 26.0
-        tapon.Placement.Base.y = -24.0
-        doc.recompute()
-
-        view.viewIsometric()
-        view.fitAll()
-        view.saveImage(os.path.join(RENDER_DIR, "emisor_explosionado.png"), 1400, 1000, "White")
-
-        # Restaurar posición ensamblada y guardar
-        for obj in (tapa, empaque, ref_pcb, ref_oled, soporte, ref_cell, ref_ant, tapon):
-            obj.Placement.Base = App.Vector(0, 0, 0)
-        tapa.ViewObject.Transparency = 15
-        doc.recompute()
-        doc.save()
-
-    print("OK Nodo Emisor generado:")
-    print(" - FCStd:", fcstd_path)
-    print(" - STEP :", step_path)
-    print(" - STLs :", len(printable), "piezas en", OUT_DIR)
-    print(" - Renders en", RENDER_DIR)
+def main():
+    parts = build_all()
+    for n, s in parts.items():
+        print("%-28s valid=%s solids=%d vol=%.0f mm3 bb=%s" % (
+            n, s.isValid(), len(s.Solids), s.Volume,
+            tuple(round(v, 1) for v in (s.BoundBox.XLength, s.BoundBox.YLength, s.BoundBox.ZLength))))
+    export(parts)
+    save_fcstd(parts, build_refs())
+    print("OK emisor ->", OUT_DIR)
+    return parts
 
 
 if __name__ == "__main__":

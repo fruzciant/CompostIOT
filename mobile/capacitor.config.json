@@ -1,5 +1,5 @@
 {
-  "appId": "co.edu.sena.compostiot",
+  "appId": "co.compostiot.app",
   "appName": "CompostIOT",
   "webDir": "../web/dist",
   "server": {

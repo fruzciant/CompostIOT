@@ -19,7 +19,7 @@ func main() {
 	}
 
 	err = wails.Run(&options.App{
-		Title:     "CompostIOT · Monitor de Compostaje SENA",
+		Title:     "CompostIOT · Monitor de Compostaje",
 		Width:     1240,
 		Height:    820,
 		MinWidth:  420,

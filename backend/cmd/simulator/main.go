@@ -14,7 +14,7 @@ import (
 
 func main() {
 	serverURL := flag.String("url", "http://localhost:8080", "URL base del backend CompostIOT")
-	deviceKey := flag.String("key", "ciot_demo_gateway_sena_2026", "Clave X-Device-Key del gateway")
+	deviceKey := flag.String("key", "ciot_demo_gateway_2026", "Clave X-Device-Key del gateway")
 	nodeID := flag.String("node", "NODO-01", "ID del nodo emisor a simular")
 	withPH := flag.Bool("ph", false, "Incluir lecturas simuladas de sensor de pH")
 	interval := flag.Duration("interval", 5*time.Second, "Intervalo entre envíos en modo continuo")

@@ -111,7 +111,7 @@ func TestFullWorkflowEndToEnd(t *testing.T) {
 
 	// 4. Instructor crea una pila
 	resp = doJSON(t, http.MethodPost, ts.URL+"/api/v1/piles", adminToken, "", map[string]any{
-		"name":          "Pila SENA #1",
+		"name":          "Pila #1",
 		"location":      "Lote Experimental",
 		"substrate":     "Residuos vegetales + aserrín",
 		"node_id":       "NODO-01",

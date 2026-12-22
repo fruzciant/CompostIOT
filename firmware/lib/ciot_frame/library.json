@@ -1,0 +1,9 @@
+{
+  "name": "ciot_frame",
+  "version": "1.0.0",
+  "description": "Trama LoRa CompostIOT v1 con CRC-16/CCITT-FALSE (compartida por emisor, receptor y pruebas nativas).",
+  "platforms": "*",
+  "build": {
+    "flags": "-Wall -Wextra"
+  }
+}

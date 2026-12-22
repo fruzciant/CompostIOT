@@ -34,8 +34,17 @@ type ReadingSample struct {
 	TemperatureC float64
 	HumidityPct  float64
 	PH           *float64
+	PowerSource  string   // "mains" | "battery" ("" se trata como mains)
+	BatteryV     *float64 // voltaje de las 18650 del emisor (solo con batería)
 	RecordedAt   time.Time
 }
+
+// Umbrales de batería del emisor (2×18650 en paralelo). El firmware apaga el nodo
+// tras dos lecturas seguidas por debajo de 3.35 V; estas alertas avisan antes.
+const (
+	BatteryWarnV     = 3.55
+	BatteryCriticalV = 3.40
+)
 
 type Evaluation struct {
 	Phase                  PhaseInfo `json:"phase"`
@@ -223,6 +232,24 @@ func buildAlerts(phase PhaseCode, latest ReadingSample, daysElapsed int, pileSta
 			Title:    "Nodo sin reportar recientemente",
 			Message:  "Han pasado más de 60 minutos desde la última lectura. Verificar alimentación del emisor o enlace LoRa.",
 		})
+	}
+
+	if latest.PowerSource == "battery" && latest.BatteryV != nil {
+		if *latest.BatteryV < BatteryCriticalV {
+			alerts = append(alerts, Alert{
+				Code:     "LOW_BATTERY",
+				Severity: "danger",
+				Title:    "Batería crítica (< 3.40 V)",
+				Message:  "El emisor se apagará para proteger las celdas. Cargar o reemplazar las 18650 y pulsar RST.",
+			})
+		} else if *latest.BatteryV < BatteryWarnV {
+			alerts = append(alerts, Alert{
+				Code:     "LOW_BATTERY",
+				Severity: "warning",
+				Title:    "Batería baja (< 3.55 V)",
+				Message:  "Programar la carga o el cambio de las 18650 del emisor en los próximos días.",
+			})
+		}
 	}
 
 	if len(alerts) == 0 {

@@ -20,14 +20,14 @@ func TestMultiServerKeyringAndOfflineSQLiteCache(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/health", func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(models.HealthInfo{
-			Status: "ok", Service: "compostiot-backend", Version: "1.0.0", ServerName: "SENA Lab",
+			Status: "ok", Service: "compostiot-backend", Version: "1.0.0", ServerName: "Laboratorio",
 		})
 	})
 	mux.HandleFunc("POST /api/v1/auth/login", func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"access_token": expectedToken,
 			"user": models.User{
-				ID: 1, Username: "instructor", FullName: "Instructor SENA", Role: "admin", Active: true,
+				ID: 1, Username: "instructor", FullName: "Instructor", Role: "admin", Active: true,
 			},
 		})
 	})
@@ -38,7 +38,7 @@ func TestMultiServerKeyringAndOfflineSQLiteCache(t *testing.T) {
 			return
 		}
 		_ = json.NewEncoder(w).Encode(models.User{
-			ID: 1, Username: "instructor", FullName: "Instructor SENA", Role: "admin", Active: true,
+			ID: 1, Username: "instructor", FullName: "Instructor", Role: "admin", Active: true,
 		})
 	})
 	mux.HandleFunc("GET /api/v1/sync/snapshot", func(w http.ResponseWriter, r *http.Request) {
@@ -50,7 +50,7 @@ func TestMultiServerKeyringAndOfflineSQLiteCache(t *testing.T) {
 			"server_time": "2026-11-26T15:00:00Z",
 			"piles": []models.Pile{
 				{
-					ID: 1, Name: "Pila #1 SENA", NodeID: "NODO-01", Status: "active",
+					ID: 1, Name: "Pila #1", NodeID: "NODO-01", Status: "active",
 					Evaluation: models.Evaluation{
 						Phase: models.PhaseInfo{Code: "termofila", Label: "Termófila"},
 					},
@@ -76,7 +76,7 @@ func TestMultiServerKeyringAndOfflineSQLiteCache(t *testing.T) {
 
 	// 1. Agregar un segundo servidor (multi-servidor)
 	srv, err := svc.SaveServer(models.ServerProfile{
-		Name: "Servidor Nube SENA",
+		Name: "Servidor Nube",
 		URL:  ts.URL,
 	})
 	if err != nil {
@@ -89,7 +89,7 @@ func TestMultiServerKeyringAndOfflineSQLiteCache(t *testing.T) {
 
 	// 2. Probar health check
 	health, err := svc.CheckHealth(srv.URL)
-	if err != nil || health.ServerName != "SENA Lab" {
+	if err != nil || health.ServerName != "Laboratorio" {
 		t.Fatalf("CheckHealth falló: %+v err=%v", health, err)
 	}
 

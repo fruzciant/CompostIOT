@@ -22,7 +22,7 @@ func main() {
 	portName := flag.String("port", "", "Puerto USB-Serial del Nodo Receptor TTGO (ej. /dev/ttyUSB0 o COM3)")
 	baud := flag.Int("baud", 115200, "Velocidad en baudios del puerto serial")
 	serverURL := flag.String("url", "http://localhost:8080", "URL del backend CompostIOT")
-	deviceKey := flag.String("key", "ciot_demo_gateway_sena_2026", "Clave X-Device-Key generada en Ajustes")
+	deviceKey := flag.String("key", "ciot_demo_gateway_2026", "Clave X-Device-Key generada en Ajustes")
 	listOnly := flag.Bool("list", false, "Listar puertos seriales disponibles y salir")
 	flag.Parse()
 

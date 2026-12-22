@@ -13,7 +13,7 @@ services:
       COMPOST_DB_PATH: "/data/compostiot.db"
       COMPOST_WEB_DIR: "/app/web-dist"
       COMPOST_JWT_SECRET: "${COMPOST_JWT_SECRET:-cambia-esta-clave-en-produccion}"
-      COMPOST_SERVER_NAME: "${COMPOST_SERVER_NAME:-CompostIOT Nube SENA}"
+      COMPOST_SERVER_NAME: "${COMPOST_SERVER_NAME:-CompostIOT Nube}"
       COMPOST_SEED_DEMO: "${COMPOST_SEED_DEMO:-false}"
     volumes:
       - compostiot_data:/data

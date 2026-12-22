@@ -14,7 +14,7 @@ El servidor quedará escuchando en `http://localhost:8080`.
 ### Credenciales iniciales creadas automáticamente
 - **Instructor / Administrador (`admin`)**: `instructor` / `compost2026`
 - **Aprendiz (`aprendiz`)**: `aprendiz` / `aprendiz2026`
-- **Clave Gateway Demo (`-seed-demo`)**: `ciot_demo_gateway_sena_2026`
+- **Clave Gateway Demo (`-seed-demo`)**: `ciot_demo_gateway_2026`
 
 ## Simulador de lecturas LoRa (sin hardware físico todavía)
 
@@ -40,7 +40,7 @@ go build -o bin/compostiot-server ./cmd/server
 | `COMPOST_PORT` | `8080` | Puerto HTTP |
 | `COMPOST_DB_PATH` | `./compostiot.db` | Ruta de la base de datos SQLite |
 | `COMPOST_JWT_SECRET` | *(local dev)* | Secreto HS256 para firmar tokens Bearer |
-| `COMPOST_SERVER_NAME` | `CompostIOT Localhost (SENA)` | Nombre visible en `/api/v1/health` |
+| `COMPOST_SERVER_NAME` | `CompostIOT Localhost` | Nombre visible en `/api/v1/health` |
 | `COMPOST_SEED_DEMO` | `false` | Cargar pilas y curvas de ejemplo si la BD está vacía |
 
 ## Ejecutar pruebas

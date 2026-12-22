@@ -1,0 +1,161 @@
+==============================================================================
+TIEMPO EN AIRE LoRa SF9/BW125/CR4-5/pre 8/CRC
+  PL = 46 B ->  308.2 ms
+  PL = 51 B ->  328.7 ms
+  SF8 (referencia, PL 46) ->  164.4 ms
+  SF10 (referencia, PL 46) ->  575.5 ms
+==============================================================================
+CORRIENTE EN DEEP SLEEP (placa completa por JST, sin pH)
+  [nom]
+     ESP32 deep sleep                    10.0 µA
+     SX1278 sleep                         0.2 µA
+     SSD1306 sleep                       20.0 µA
+     DS18B20 standby + IDQ                5.8 µA
+     Divisor batería R42/R43             18.5 µA
+     LDO ME6211 Iq [MEDIR]               40.0 µA
+     TP4054 fuga BAT [MEDIR]              1.0 µA
+     Protección celda [MEDIR]             3.0 µA
+     microSD inactiva [MEDIR]             0.0 µA
+     TOTAL                               98.5 µA
+  [peor]
+     ESP32 deep sleep                    10.0 µA
+     SX1278 sleep                         1.0 µA
+     SSD1306 sleep                       20.0 µA
+     DS18B20 standby + IDQ                8.0 µA
+     Divisor batería R42/R43             21.0 µA
+     LDO ME6211 Iq [MEDIR]               60.0 µA
+     TP4054 fuga BAT [MEDIR]              5.0 µA
+     Protección celda [MEDIR]             6.0 µA
+     microSD inactiva [MEDIR]             0.0 µA
+     TOTAL                              131.0 µA
+  [nom] con TPL5110 cortando la placa:      3.1 µA  TPL5110 0.035 µA, AO3401A IDSS 0.100 µA, Protección celda [MEDIR] 3.000 µA
+  [peor] con TPL5110 cortando la placa:      7.0 µA  TPL5110 0.050 µA, AO3401A IDSS 1.000 µA, Protección celda [MEDIR] 6.000 µA
+==============================================================================
+CARGA POR CICLO ACTIVO
+  A: firmware actual (POWER_BATTERY 1) [nom]:   560.8 mA·s en  9.70 s (media activa  57.8 mA)
+       Arranque ROM + bootloader + app [MEDIR]             300 ms   50.00 mA   15.00 mA·s
+       setup: delay(50) + OLED + LoRa.begin + SD.begin     120 ms   54.60 mA    6.55 mA·s
+       DS18B20 conversión 12 bit (espera activa)           750 ms   55.60 mA   41.70 mA·s
+       Higrómetro: 100 ms + 32 muestras                    107 ms   59.60 mA    6.38 mA·s
+       ADC pH + batería                                     12 ms   54.60 mA    0.66 mA·s
+       TX LoRa +17 dBm                                     308 ms  143.65 mA   44.28 mA·s
+       Registro microSD [MEDIR]                            100 ms   94.60 mA    9.46 mA·s
+       OLED visible BATTERY_OLED_ON_MS = 8000             8000 ms   54.60 mA  436.80 mA·s
+  A: firmware actual (POWER_BATTERY 1) [peor]:   823.4 mA·s en  9.87 s (media activa  83.4 mA)
+  B: firmware optimizado, sin SD [nom]:    57.1 mA·s en  1.53 s (media activa  37.3 mA)
+       Arranque ROM + bootloader + app [MEDIR]             300 ms   50.00 mA   15.00 mA·s
+       setup mínimo + LoRa.begin -> LoRa.sleep              50 ms   25.00 mA    1.25 mA·s
+       DS18B20 conversión (ESP32 en light-sleep)           750 ms    1.80 mA    1.35 mA·s
+       Higrómetro: 100 ms + 32 muestras                    107 ms   30.00 mA    3.21 mA·s
+       ADC pH + batería                                     12 ms   25.00 mA    0.30 mA·s
+       TX LoRa +17 dBm (standby->TX)                       313 ms  115.00 mA   36.02 mA·s
+  B: firmware optimizado, sin SD [peor]:    78.8 mA·s en  1.70 s (media activa  46.3 mA)
+  C: firmware optimizado, con SD [nom]:    63.6 mA·s en  1.63 s (media activa  39.0 mA)
+       Arranque ROM + bootloader + app [MEDIR]             300 ms   50.00 mA   15.00 mA·s
+       setup mínimo + LoRa.begin -> LoRa.sleep              50 ms   25.00 mA    1.25 mA·s
+       DS18B20 conversión (ESP32 en light-sleep)           750 ms    1.80 mA    1.35 mA·s
+       Higrómetro: 100 ms + 32 muestras                    107 ms   30.00 mA    3.21 mA·s
+       ADC pH + batería                                     12 ms   25.00 mA    0.30 mA·s
+       TX LoRa +17 dBm (standby->TX)                       313 ms  115.00 mA   36.02 mA·s
+       Registro microSD [MEDIR]                            100 ms   65.00 mA    6.50 mA·s
+  C: firmware optimizado, con SD [peor]:    91.9 mA·s en  1.80 s (media activa  51.0 mA)
+  D: TPL5110 + firmware optimizado [nom]:    57.1 mA·s en  1.53 s (media activa  37.3 mA)
+       Arranque ROM + bootloader + app [MEDIR]             300 ms   50.00 mA   15.00 mA·s
+       setup mínimo + LoRa.begin -> LoRa.sleep              50 ms   25.00 mA    1.25 mA·s
+       DS18B20 conversión (ESP32 en light-sleep)           750 ms    1.80 mA    1.35 mA·s
+       Higrómetro: 100 ms + 32 muestras                    107 ms   30.00 mA    3.21 mA·s
+       ADC pH + batería                                     12 ms   25.00 mA    0.30 mA·s
+       TX LoRa +17 dBm (standby->TX)                       313 ms  115.00 mA   36.02 mA·s
+  D: TPL5110 + firmware optimizado [peor]:    78.8 mA·s en  1.70 s (media activa  46.3 mA)
+==============================================================================
+CORRIENTE MEDIA (sin pH) vs INTERVALO
+  perfil                                      k        5min       10min       15min       20min       30min
+  A: firmware actual (POWER_BATTERY 1)      nom    1.965mA     1.032mA     0.721mA     0.565mA     0.409mA 
+  A: firmware actual (POWER_BATTERY 1)     peor    2.871mA     1.501mA     1.044mA     0.816mA     0.588mA 
+  B: firmware optimizado, sin SD            nom    0.288mA     0.193mA     0.162mA     0.146mA     0.130mA 
+  B: firmware optimizado, sin SD           peor    0.393mA     0.262mA     0.218mA     0.196mA     0.175mA 
+  C: firmware optimizado, con SD            nom    0.310mA     0.204mA     0.169mA     0.151mA     0.134mA 
+  C: firmware optimizado, con SD           peor    0.437mA     0.284mA     0.233mA     0.207mA     0.182mA 
+  D: TPL5110 + firmware optimizado          nom    0.194mA     0.098mA     0.067mA     0.051mA     0.035mA 
+  D: TPL5110 + firmware optimizado         peor    0.270mA     0.138mA     0.095mA     0.073mA     0.051mA 
+==============================================================================
+SENSIBILIDAD: microSD presente e inactiva (perfil C, 15 min, nom)
+  I_SD =    50 µA -> media 0.219 mA
+  I_SD =   200 µA -> media 0.369 mA
+  I_SD =   500 µA -> media 0.668 mA
+  I_SD =  1000 µA -> media 1.167 mA
+==============================================================================
+pH CWT-Soil-PH-V5: corriente media EXTRA en la celda (elevador 12 V, eta 0.85)
+    I@12V   t_on    c/15min    c/60min   c/180min
+      5mA    10s    0.212mA     0.053mA     0.018mA 
+      5mA    30s    0.636mA     0.159mA     0.053mA 
+      5mA    60s    1.273mA     0.318mA     0.106mA 
+      5mA   300s    6.363mA     1.591mA     0.530mA 
+     10mA    10s    0.424mA     0.106mA     0.035mA 
+     10mA    30s    1.272mA     0.318mA     0.106mA 
+     10mA    60s    2.544mA     0.636mA     0.212mA 
+     10mA   300s   12.722mA     3.180mA     1.060mA 
+     20mA    10s    0.848mA     0.212mA     0.071mA 
+     20mA    30s    2.544mA     0.636mA     0.212mA 
+     20mA    60s    5.088mA     1.272mA     0.424mA 
+     20mA   300s   25.441mA     6.360mA     2.120mA 
+     40mA    10s    1.696mA     0.424mA     0.141mA 
+     40mA    30s    5.088mA     1.272mA     0.424mA 
+     40mA    60s   10.176mA     2.544mA     0.848mA 
+     40mA   300s   50.878mA    12.719mA     4.240mA 
+==============================================================================
+AUTONOMÍA (días) — configuraciones 1S·NP (misma tensión, capacidad x N)
+  Panasonic NCR18650B (3200 mAh mín.)
+    escenario                             k   I_media      1P      2P      3P      4P
+    A actual, 5 min, sin pH             nom    1.965m      47      90     129     166
+    A actual, 5 min, sin pH            peor    2.871m      23      44      62      77
+    B optim., 15 min, sin pH            nom    0.162m     385     569     678     749
+    B optim., 15 min, sin pH           peor    0.218m     166     221     248     265
+    B + pH 10 mA·30 s cada 60 min       nom    0.480m     169     293     388     462
+    B + pH 10 mA·30 s cada 60 min      peor    0.616m      87     138     171     194
+    B + pH 10 mA·60 s cada 15 min       nom    2.706m      34      67      97     126
+    B + pH 10 mA·60 s cada 15 min      peor    3.399m      20      38      54      68
+    B + pH 20 mA·300 s cada 60 min      nom    6.522m      15      29      42      56
+    B + pH 20 mA·300 s cada 60 min     peor    8.168m       9      17      25      32
+    D TPL5110, 15 min, sin pH           nom    0.067m     622     793     873     920
+    D TPL5110, 15 min, sin pH          peor    0.095m     231     272     289     299
+    D + pH 10 mA·30 s cada 60 min       nom    0.385m     203     343     445     522
+    D + pH 10 mA·30 s cada 60 min      peor    0.492m     102     156     189     212
+  Samsung INR18650-25R (2500 mAh)
+    escenario                             k   I_media      1P      2P      3P      4P
+    A actual, 5 min, sin pH             nom    1.965m      37      71     104     134
+    A actual, 5 min, sin pH            peor    2.871m      19      35      50      64
+    B optim., 15 min, sin pH            nom    0.162m     326     502     612     688
+    B optim., 15 min, sin pH           peor    0.218m     145     202     232     251
+    B + pH 10 mA·30 s cada 60 min       nom    0.480m     137     243     328     398
+    B + pH 10 mA·30 s cada 60 min      peor    0.616m      72     118     150     174
+    B + pH 10 mA·60 s cada 15 min       nom    2.706m      27      53      77     101
+    B + pH 10 mA·60 s cada 15 min      peor    3.399m      16      30      43      55
+    B + pH 20 mA·300 s cada 60 min      nom    6.522m      11      23      33      44
+    B + pH 20 mA·300 s cada 60 min     peor    8.168m       7      13      20      26
+    D TPL5110, 15 min, sin pH           nom    0.067m     555     736     827     880
+    D TPL5110, 15 min, sin pH          peor    0.095m     213     259     279     291
+    D + pH 10 mA·30 s cada 60 min       nom    0.385m     166     288     381     455
+    D + pH 10 mA·30 s cada 60 min      peor    0.492m      85     136     169     193
+  Celda 3500 mAh (35E / MJ1) [no verificada]
+    escenario                             k   I_media      1P      2P      3P      4P
+    A actual, 5 min, sin pH             nom    1.965m      51      97     140     179
+    A actual, 5 min, sin pH            peor    2.871m      25      47      66      83
+    B optim., 15 min, sin pH            nom    0.162m     407     594     701     770
+    B optim., 15 min, sin pH           peor    0.218m     173     227     254     269
+    B + pH 10 mA·30 s cada 60 min       nom    0.480m     182     313     410     486
+    B + pH 10 mA·30 s cada 60 min      peor    0.616m      93     145     178     201
+    B + pH 10 mA·60 s cada 15 min       nom    2.706m      37      72     105     136
+    B + pH 10 mA·60 s cada 15 min      peor    3.399m      22      41      58      73
+    B + pH 20 mA·300 s cada 60 min      nom    6.522m      16      31      46      61
+    B + pH 20 mA·300 s cada 60 min     peor    8.168m       9      18      27      35
+    D TPL5110, 15 min, sin pH           nom    0.067m     646     812     889     933
+    D TPL5110, 15 min, sin pH          peor    0.095m     237     276     292     301
+    D + pH 10 mA·30 s cada 60 min       nom    0.385m     219     364     468     547
+    D + pH 10 mA·30 s cada 60 min      peor    0.492m     108     163     196     219
+==============================================================================
+ENERGÍA ÚTIL POR CONFIGURACIÓN (NCR18650B, 3.6 V nominal [DS])
+  1S1P:  3200 mAh @3.6 V =  11.5 Wh | 1S1P: 3200 mAh @ 3.6 V =  11.5 Wh
+  1S2P:  6400 mAh @3.6 V =  23.0 Wh | 2S1P: 3200 mAh @ 7.2 V =  23.0 Wh
+  1S3P:  9600 mAh @3.6 V =  34.6 Wh | 3S1P: 3200 mAh @10.8 V =  34.6 Wh
+  1S4P: 12800 mAh @3.6 V =  46.1 Wh | 4S1P: 3200 mAh @14.4 V =  46.1 Wh

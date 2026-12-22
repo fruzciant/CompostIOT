@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="iso" viewBox="0 0 380 317" width="380" height="317">
+<style>
+  .iso {
+    stroke-width: 0.95;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    font-family: "Inter", sans-serif;
+    font-size: 10px;
+  }
+  .top { fill: #FFFFFF; stroke: #9c9f9d; }
+  .left { fill: #f4f4f4; stroke: none; }
+  .right { fill: #e7e7e7; stroke: none; }
+  .edges, .rim, .cable { fill: none; stroke: #9c9f9d; }
+  .etch { fill: none; stroke: #cccecd; }
+  .etch-fill { fill: #f4f4f4; stroke: #cccecd; }
+  .dark .top { fill: #dadbda; stroke: #9c9f9d; }
+  .dark .left { fill: #cacbca; }
+  .dark .right { fill: #b5b7b6; }
+  .accent .top { fill: #ecf2ee; stroke: #15613B; }
+  .accent .left { fill: #dae4dd; }
+  .accent .right { fill: #c3d4c8; }
+  .accent .edges, .accent .rim { stroke: #15613B; }
+  .accent .etch { stroke: #9ebaa8; }
+  .accent .etch-fill { fill: #dae4dd; stroke: #15613B; }
+  .accent .dark .top { fill: #c3d4c8; stroke: #15613B; }
+  .accent .dark .left { fill: #b0c7b8; }
+  .accent .dark .right { fill: #9ab7a4; }
+  .dashed .top, .dashed .edges { stroke-dasharray: 3 2.5; }
+  .guide { fill: none; stroke: #15613B; stroke-dasharray: 3.5 3; }
+  .guide-head { fill: #15613B; stroke: none; }
+  .wire { fill: none; stroke: #15613B; stroke-width: 1.38; }
+  .wire-bg { fill: none; stroke: #9c9f9d; stroke-width: 1.28; }
+  .light { fill: #15613B; stroke: none; }
+  .leader { fill: none; stroke: #9c9f9d; stroke-width: 0.81; }
+  .leader-ac { fill: none; stroke: #15613B; stroke-width: 0.81; }
+  .anchor { fill: #FFFFFF; stroke: #9c9f9d; }
+  .anchor-ac { fill: #FFFFFF; stroke: #15613B; }
+  .name { font-family: "Inter", sans-serif; font-size: 9.5px; font-weight: 600; fill: #141916; }
+  .name-ac { font-family: "Inter", sans-serif; font-size: 9.5px; font-weight: 700; fill: #15613B; }
+  .value { font-family: "IBM Plex Mono", monospace; font-size: 8.5px; fill: #6c706d; }
+  .face-lbl { font-family: "IBM Plex Mono", monospace; fill: #6c706d; }
+  .face-lbl-ac { font-family: "IBM Plex Mono", monospace; fill: #15613B; }
+</style>
+
+<path class="left" d="M19.64 178.19L20.1 180.23L21.46 182.12L23.63 183.75L218.88 296.48L221.69 297.73L224.98 298.51L228.5 298.78L228.5 293.22L224.98 292.95L221.69 292.17L218.88 290.92L23.63 178.19L21.46 176.56L20.1 174.67L19.64 172.64Z"/><path class="right" d="M228.5 298.78L232.02 298.51L235.31 297.73L238.13 296.48L356.38 228.21L358.54 226.58L359.9 224.68L360.36 222.65L360.36 217.09L359.9 219.13L358.54 221.02L356.38 222.65L238.13 290.92L235.31 292.17L232.02 292.95L228.5 293.22Z"/><path class="edges" d="M19.64 178.19L20.1 180.23L21.46 182.12L23.63 183.75L218.88 296.48L221.69 297.73L224.98 298.51L228.5 298.78L232.02 298.51L235.31 297.73L238.13 296.48L356.38 228.21L358.54 226.58L359.9 224.68L360.36 222.65M19.64 178.19L19.64 172.64M228.5 298.78L228.5 293.22M360.36 222.65L360.36 217.09"/><path class="right" d="M273.1 183.4L253.85 194.52L253.85 200.08L273.1 188.96Z"/><path class="left" d="M273.1 183.4L307.47 203.25L307.47 208.81L273.1 188.96Z"/><path class="edges" d="M273.1 188.96L273.1 183.4"/><path class="top" fill-rule="evenodd" d="M19.64 172.64L20.1 174.67L21.46 176.56L23.63 178.19L218.88 290.92L221.69 292.17L224.98 292.95L228.5 293.22L232.02 292.95L235.31 292.17L238.13 290.92L356.38 222.65L358.54 221.02L359.9 219.13L360.36 217.09L359.9 215.06L358.54 213.16L356.38 211.53L161.13 98.81L158.31 97.56L155.02 96.77L151.5 96.51L147.98 96.77L144.69 97.56L141.88 98.81L23.63 167.08L21.46 168.71L20.1 170.6L19.64 172.64Z M273.1 183.4L307.47 203.25L288.22 214.36L253.85 194.52Z"/><path class="edges" d="M273.1 178.64L315.72 203.25L288.22 219.13L245.6 194.52ZM153.84 107.3L152.02 107.84L150 107.65L148.55 106.82L148.23 105.65L149.16 104.6L150.98 104.07L153 104.25L154.45 105.09L154.77 106.25ZM38.34 173.99L36.52 174.52L34.5 174.34L33.05 173.5L32.73 172.34L33.66 171.29L35.48 170.75L37.5 170.93L38.95 171.77L39.27 172.93ZM346.34 218.44L344.52 218.98L342.5 218.79L341.05 217.96L340.73 216.79L341.66 215.74L343.48 215.21L345.5 215.39L346.95 216.22L347.27 217.39ZM230.84 285.12L229.02 285.66L227 285.48L225.55 284.64L225.23 283.48L226.16 282.43L227.98 281.89L230 282.07L231.45 282.91L231.77 284.07Z"/><path class="etch" d="M24.37 171.05L24.64 172.21L25.41 173.29L26.65 174.22L223 287.59L224.61 288.3L226.49 288.75L228.5 288.9L230.51 288.75L232.39 288.3L234 287.59L353.35 218.68L354.59 217.75L355.36 216.67L355.63 215.5L355.36 214.34L354.59 213.26L353.35 212.33L157 98.97L155.39 98.25L153.51 97.8L151.5 97.65L149.49 97.8L147.61 98.25L146 98.97L26.65 167.87L25.41 168.8L24.64 169.89L24.37 171.05ZM27.42 171.05L27.62 171.92L28.2 172.73L29.13 173.43L224.38 286.16L225.58 286.69L226.99 287.03L228.5 287.14L230.01 287.03L231.42 286.69L232.63 286.16L350.88 217.89L351.8 217.19L352.38 216.38L352.58 215.5L352.38 214.63L351.8 213.82L350.88 213.12L155.63 100.39L154.42 99.86L153.01 99.52L151.5 99.41L149.99 99.52L148.58 99.86L147.38 100.39L29.13 168.67L28.2 169.36L27.62 170.18L27.42 171.05Z"/><path class="guide" d="M246.97 158.79L246.97 193.72"/><path class="guide-head" d="M247.0 193.7L244.4 187.2L249.6 187.2Z"/><path class="guide" d="M288.22 182.61L288.22 217.54"/><path class="guide-head" d="M288.2 217.5L285.6 211.0L290.8 211.0Z"/><g class="accent"><path class="left" d="M246.97 158.79L246.97 158.79L288.22 182.61L288.22 182.61L288.22 179.43L288.22 179.43L246.97 155.62L246.97 155.62Z"/><path class="right" d="M288.22 182.61L288.22 182.61L314.35 167.53L314.35 167.53L314.35 164.35L314.35 164.35L288.22 179.43L288.22 179.43Z"/><path class="edges" d="M246.97 158.79L246.97 158.79L288.22 182.61L288.22 182.61L288.22 182.61L314.35 167.53L314.35 167.53M246.97 158.79L246.97 155.62M288.22 182.61L288.22 179.43M314.35 167.53L314.35 164.35"/><path class="top" d="M246.97 155.62L246.97 155.62L288.22 179.43L288.22 179.43L288.22 179.43L314.35 164.35L314.35 164.35L314.35 164.35L273.1 140.54L273.1 140.54L246.97 155.62L246.97 155.62Z"/><path class="etch" d="M275.85 145.3L267.6 164.35M284.1 150.06L275.85 169.11"/></g>
+  <path class="leader" d="M151.5 159.1L151.5 28.0"/>
+  <circle class="anchor" cx="151.5" cy="159.1" r="2.3"/>
+  <text class="name" x="98.1" y="12" text-anchor="start">Tapa E2 (interior)</text>
+  <text class="value" x="98.1" y="24" text-anchor="start">rebaje 31 × 20 mm</text>
+  <path class="leader-ac" d="M280.7 160.0L280.7 28.0"/>
+  <circle class="anchor-ac" cx="280.7" cy="160.0" r="2.3"/>
+  <text class="name-ac" x="221.7" y="12" text-anchor="start">Acrílico 30 × 19 × 2</text>
+  <text class="value" x="221.7" y="24" text-anchor="start">silicona neutra</text>
+</svg>

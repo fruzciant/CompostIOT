@@ -99,4 +99,48 @@ func TestEvaluatePhasesAndAlerts(t *testing.T) {
 			}
 		}
 	})
+
+	t.Run("bateria del emisor", func(t *testing.T) {
+		sample := func(src string, v *float64) []ReadingSample {
+			return []ReadingSample{{TemperatureC: 36.0, HumidityPct: 55.0, PowerSource: src, BatteryV: v,
+				RecordedAt: now.Add(-5 * time.Minute)}}
+		}
+		find := func(ev Evaluation) *Alert {
+			for i := range ev.Alerts {
+				if ev.Alerts[i].Code == "LOW_BATTERY" {
+					return &ev.Alerts[i]
+				}
+			}
+			return nil
+		}
+		cases := []struct {
+			name     string
+			src      string
+			v        *float64
+			severity string // "" = sin alerta
+		}{
+			{"bateria llena", "battery", floatPtr(4.05), ""},
+			{"en el umbral de aviso", "battery", floatPtr(3.55), ""},
+			{"bateria baja", "battery", floatPtr(3.50), "warning"},
+			{"bateria critica", "battery", floatPtr(3.36), "danger"},
+			{"sin voltaje", "battery", nil, ""},
+			{"red electrica", "mains", floatPtr(3.0), ""},
+		}
+		for _, c := range cases {
+			ev := Evaluate(started, sample(c.src, c.v), "active", now)
+			a := find(ev)
+			if c.severity == "" {
+				if a != nil {
+					t.Fatalf("%s: no esperaba LOW_BATTERY, obtuvo %+v", c.name, *a)
+				}
+				if ev.Alerts[0].Code != "HEALTHY" {
+					t.Fatalf("%s: esperaba HEALTHY, obtuvo %+v", c.name, ev.Alerts)
+				}
+				continue
+			}
+			if a == nil || a.Severity != c.severity {
+				t.Fatalf("%s: esperaba LOW_BATTERY %s, obtuvo %+v", c.name, c.severity, ev.Alerts)
+			}
+		}
+	})
 }

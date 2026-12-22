@@ -1,6 +1,6 @@
 # Modelo de Clasificación de Fases del Compostaje — CompostIOT
 
-El motor de fases traduce las mediciones de **Temperatura (°C)**, **Humedad (%)**, **pH (opcional)** y el **historial térmico de la pila** en una fase comprensible para aprendices del SENA y personal de campo, acompañada de alertas y recomendaciones prácticas.
+El motor de fases traduce las mediciones de **Temperatura (°C)**, **Humedad (%)**, **pH (opcional)** y el **historial térmico de la pila** en una fase comprensible para aprendices y personal de campo, acompañada de alertas y recomendaciones prácticas.
 
 ## 1. Las 4 Fases del Ciclo Aeróbico
 
@@ -37,6 +37,8 @@ El motor evalúa condiciones críticas y devuelve una lista de recomendaciones e
 | `ph != null && ph < 5.5` | `warning` | **Sustrato muy ácido (pH < 5.5)**: Posible falta de aireación. Voltear la pila; si persiste, evaluar adición moderada de cal agrícola o ceniza. |
 | `ph != null && ph > 8.5` | `warning` | **Sustrato muy alcalino (pH > 8.5)**: Riesgo de pérdida de nitrógeno (amoníaco). Incorporar material rico en carbono (hojarasca/aserrín). |
 | Sin lecturas > 60 min (pila activa) | `info` | **Nodo sin reportar recientemente**: Verificar alimentación eléctrica del emisor o enlace LoRa del gateway. |
+| `power_source == battery` y `battery_v < 3.55` | `warning` | **Batería baja (`LOW_BATTERY`)**: Programar la carga o el cambio de las 18650 del emisor en los próximos días. |
+| `power_source == battery` y `battery_v < 3.40` | `danger` | **Batería crítica (`LOW_BATTERY`)**: El emisor se apagará para proteger las celdas (corte del firmware tras 2 lecturas < 3.35 V). Cargar o reemplazar las celdas y pulsar RST. |
 | Todo en rango óptimo | `ok` | **Proceso saludable**: Variables dentro de los rangos esperados para la fase actual. |
 
 ## 4. Progreso Visual del Ciclo (UI)

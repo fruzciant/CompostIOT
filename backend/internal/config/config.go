@@ -24,7 +24,7 @@ func Load() Config {
 		Port:       envOrDefault("COMPOST_PORT", "8080"),
 		DBPath:     envOrDefault("COMPOST_DB_PATH", "./compostiot.db"),
 		JWTSecret:  os.Getenv("COMPOST_JWT_SECRET"),
-		ServerName: envOrDefault("COMPOST_SERVER_NAME", "CompostIOT Localhost (SENA)"),
+		ServerName: envOrDefault("COMPOST_SERVER_NAME", "CompostIOT Localhost"),
 		WebDir:     envOrDefault("COMPOST_WEB_DIR", autoDetectWebDir()),
 		TokenTTL:   24 * time.Hour,
 		SeedDemo:   envBool("COMPOST_SEED_DEMO", false),

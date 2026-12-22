@@ -1,13 +1,13 @@
 #import "common.typ": *
 
-#show: compost-doc
+#show: compost-doc.with(parts: false)
 
 = Guía de plataforma
 
 #doc-meta(
   code: "CIOT-SW-03 · v1.1",
   subtitle: "Manual operativo para desplegar el servidor local o en la nube, configurar múltiples servidores, trabajar sin internet en Wails y usar la app móvil.",
-  audience: "Instructores administradores, soporte técnico y aprendices SENA.",
+  audience: "Instructores administradores, soporte técnico y aprendices.",
 )
 
 == Operación dual: Localhost y nube

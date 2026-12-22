@@ -1,5 +1,5 @@
 {
-  "name": "CompostIOT — Monitoreo de Compostaje SENA",
+  "name": "CompostIOT — Monitoreo de Compostaje",
   "short_name": "CompostIOT",
   "description": "Monitoreo en tiempo real de temperatura, humedad, pH y fases del compostaje.",
   "start_url": "./",

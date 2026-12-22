@@ -9,7 +9,7 @@ Todos los endpoints de la API se versionan bajo el prefijo `/api/v1`.
 | Rol | Descripción | Permisos |
 | :--- | :--- | :--- |
 | `admin` | Instructor / Administrador | CRUD de pilas, nodos/gateways, usuarios, configuración y consulta/exportación total |
-| `aprendiz` | Aprendiz SENA / Operador | Consulta de pilas, lectura de métricas, análisis de fases, anotaciones opcionales y exportación CSV/JSON |
+| `aprendiz` | Aprendiz / Operador | Consulta de pilas, lectura de métricas, análisis de fases, anotaciones opcionales y exportación CSV/JSON |
 
 ### Esquemas de autenticación
 1. **Clientes de usuario (Web, Wails, Móvil)**:

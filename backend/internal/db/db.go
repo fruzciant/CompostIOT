@@ -125,8 +125,8 @@ func (s *Store) SeedDefaults(seedDemo bool) error {
 			return err
 		}
 		_, err = s.DB.Exec(`INSERT INTO users (username, full_name, password_hash, role, active, created_at) VALUES
-			('instructor', 'Instructor Ambiental SENA', ?, 'admin', 1, ?),
-			('aprendiz', 'Aprendiz Tecnólogo SENA', ?, 'aprendiz', 1, ?)`,
+			('instructor', 'Instructor Ambiental', ?, 'admin', 1, ?),
+			('aprendiz', 'Aprendiz Tecnólogo', ?, 'aprendiz', 1, ?)`,
 			adminHash, nowStr, aprendizHash, nowStr)
 		if err != nil {
 			return err
@@ -143,7 +143,7 @@ func (s *Store) SeedDefaults(seedDemo bool) error {
 		return err
 	}
 	if devCount == 0 {
-		const demoKey = "ciot_demo_gateway_sena_2026"
+		const demoKey = "ciot_demo_gateway_2026"
 		_, err := s.DB.Exec(`INSERT INTO devices (name, key_prefix, key_hash, active, last_seen_at, created_at)
 			VALUES ('Gateway TTGO Laboratorio Demo', ?, ?, 1, ?, ?)`,
 			demoKey[:12], auth.HashAPIKey(demoKey), nowStr, nowStr)
@@ -258,6 +258,7 @@ func (s *Store) seedDemoPiles() error {
 				TemperatureC: temp,
 				HumidityPct:  hum,
 				PH:           ph,
+				PowerSource:  "mains",
 				RecordedAt:   ts,
 			})
 			ev := compost.Evaluate(started, history, "active", ts)

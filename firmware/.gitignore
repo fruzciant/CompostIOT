@@ -1,0 +1,6 @@
+# PlatformIO
+.pio/
+.vscode/
+
+# Credenciales WiFi / clave del gateway (copiar de secrets.example.h)
+src/receptor/secrets.h

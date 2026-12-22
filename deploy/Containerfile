@@ -27,7 +27,7 @@ RUN mkdir -p /data
 ENV COMPOST_PORT=8080
 ENV COMPOST_DB_PATH=/data/compostiot.db
 ENV COMPOST_WEB_DIR=/app/web-dist
-ENV COMPOST_SERVER_NAME="CompostIOT Nube SENA"
+ENV COMPOST_SERVER_NAME="CompostIOT Nube"
 
 EXPOSE 8080
 VOLUME ["/data"]

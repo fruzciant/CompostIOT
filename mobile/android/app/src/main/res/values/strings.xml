@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">CompostIOT</string>
     <string name="title_activity_main">CompostIOT</string>
-    <string name="package_name">co.edu.sena.compostiot</string>
-    <string name="custom_url_scheme">co.edu.sena.compostiot</string>
+    <string name="package_name">co.compostiot.app</string>
+    <string name="custom_url_scheme">co.compostiot.app</string>
 </resources>

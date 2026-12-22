@@ -117,7 +117,7 @@ export function LoginView({
                 CompostIOT
               </span>
               <span className="text-sm text-[#465C50]">
-                {isWailsDesktop() ? 'Cliente de escritorio SENA' : 'Monitoreo de compostaje SENA'}
+                {isWailsDesktop() ? 'Cliente de escritorio' : 'Monitoreo de compostaje'}
               </span>
             </div>
           </div>
@@ -227,7 +227,7 @@ export function LoginView({
                       type="text"
                       value={newServerName}
                       onChange={(e) => setNewServerName(e.target.value)}
-                      placeholder="Ej. Nube SENA o Laboratorio"
+                      placeholder="Ej. Nube o Laboratorio"
                       className="w-full rounded-lg border border-[#DCE5DF] bg-white px-3 py-2 text-sm focus:outline-none focus:border-[#15613B]"
                     />
                   </div>

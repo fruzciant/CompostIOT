@@ -860,6 +860,8 @@ func (s *Server) saveReadingForPile(w http.ResponseWriter, p PileDTO, req readin
 		TemperatureC: *req.TemperatureC,
 		HumidityPct:  *req.HumidityPct,
 		PH:           req.PH,
+		PowerSource:  powerSource,
+		BatteryV:     req.BatteryV,
 		RecordedAt:   recordedAt,
 	})
 	startedAt, _ := time.Parse(time.RFC3339, p.StartedAt)
@@ -1131,7 +1133,7 @@ func (s *Server) getPileByID(id int64) (PileDTO, error) {
 }
 
 func (s *Server) getSamplesForPile(pileID int64) ([]compost.ReadingSample, error) {
-	rows, err := s.store.DB.Query(`SELECT temperature_c, humidity_pct, ph, recorded_at FROM readings WHERE pile_id = ? ORDER BY recorded_at ASC, id ASC`, pileID)
+	rows, err := s.store.DB.Query(`SELECT temperature_c, humidity_pct, ph, power_source, battery_v, recorded_at FROM readings WHERE pile_id = ? ORDER BY recorded_at ASC, id ASC`, pileID)
 	if err != nil {
 		return nil, err
 	}
@@ -1140,9 +1142,10 @@ func (s *Server) getSamplesForPile(pileID int64) ([]compost.ReadingSample, error
 	var samples []compost.ReadingSample
 	for rows.Next() {
 		var temp, hum float64
-		var ph sql.NullFloat64
+		var ph, batt sql.NullFloat64
+		var power sql.NullString
 		var recStr string
-		if err := rows.Scan(&temp, &hum, &ph, &recStr); err != nil {
+		if err := rows.Scan(&temp, &hum, &ph, &power, &batt, &recStr); err != nil {
 			return nil, err
 		}
 		ts, _ := time.Parse(time.RFC3339, recStr)
@@ -1151,10 +1154,17 @@ func (s *Server) getSamplesForPile(pileID int64) ([]compost.ReadingSample, error
 			v := ph.Float64
 			phPtr = &v
 		}
+		var battPtr *float64
+		if batt.Valid {
+			v := batt.Float64
+			battPtr = &v
+		}
 		samples = append(samples, compost.ReadingSample{
 			TemperatureC: temp,
 			HumidityPct:  hum,
 			PH:           phPtr,
+			PowerSource:  power.String,
+			BatteryV:     battPtr,
 			RecordedAt:   ts,
 		})
 	}

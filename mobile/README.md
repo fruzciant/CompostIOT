@@ -3,7 +3,7 @@
 Aplicación móvil híbrida construida con **Capacitor 7** sobre el mismo frontend responsive de `web/`, adaptada a:
 - **Teléfonos** (navegación inferior fija, selector deslizable de pilas, áreas seguras para notch/barra de gestos).
 - **Tablets** (aprovechamiento de ancho en 2 y 3 columnas, rotación libre vertical/horizontal).
-- **Entornos locales y nube**: soporta múltiples servidores (`http://192.168.x.x:8080` en red local SENA/finca y servidores HTTPS en la nube) y caché offline para consultar lecturas en campo sin señal.
+- **Entornos locales y nube**: soporta múltiples servidores (`http://192.168.x.x:8080` en la red local del aula o la finca y servidores HTTPS en la nube) y caché offline para consultar lecturas en campo sin señal.
 
 ## Sincronizar cambios del frontend web
 

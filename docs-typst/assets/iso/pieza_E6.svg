@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="iso" viewBox="0 0 166 135" width="166" height="135">
+<style>
+  .iso {
+    stroke-width: 0.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    font-family: "Inter", sans-serif;
+    font-size: 10px;
+  }
+  .top { fill: #FFFFFF; stroke: #9c9f9d; }
+  .left { fill: #f4f4f4; stroke: none; }
+  .right { fill: #e7e7e7; stroke: none; }
+  .edges, .rim, .cable { fill: none; stroke: #9c9f9d; }
+  .etch { fill: none; stroke: #cccecd; }
+  .etch-fill { fill: #f4f4f4; stroke: #cccecd; }
+  .dark .top { fill: #dadbda; stroke: #9c9f9d; }
+  .dark .left { fill: #cacbca; }
+  .dark .right { fill: #b5b7b6; }
+  .accent .top { fill: #ecf2ee; stroke: #15613B; }
+  .accent .left { fill: #dae4dd; }
+  .accent .right { fill: #c3d4c8; }
+  .accent .edges, .accent .rim { stroke: #15613B; }
+  .accent .etch { stroke: #9ebaa8; }
+  .accent .etch-fill { fill: #dae4dd; stroke: #15613B; }
+  .accent .dark .top { fill: #c3d4c8; stroke: #15613B; }
+  .accent .dark .left { fill: #b0c7b8; }
+  .accent .dark .right { fill: #9ab7a4; }
+  .dashed .top, .dashed .edges { stroke-dasharray: 3 2.5; }
+  .guide { fill: none; stroke: #15613B; stroke-dasharray: 3.5 3; }
+  .guide-head { fill: #15613B; stroke: none; }
+  .wire { fill: none; stroke: #15613B; stroke-width: 1.30; }
+  .wire-bg { fill: none; stroke: #9c9f9d; stroke-width: 1.22; }
+  .light { fill: #15613B; stroke: none; }
+  .leader { fill: none; stroke: #9c9f9d; stroke-width: 0.77; }
+  .leader-ac { fill: none; stroke: #15613B; stroke-width: 0.77; }
+  .anchor { fill: #FFFFFF; stroke: #9c9f9d; }
+  .anchor-ac { fill: #FFFFFF; stroke: #15613B; }
+  .name { font-family: "Inter", sans-serif; font-size: 9.5px; font-weight: 600; fill: #141916; }
+  .name-ac { font-family: "Inter", sans-serif; font-size: 9.5px; font-weight: 700; fill: #15613B; }
+  .value { font-family: "IBM Plex Mono", monospace; font-size: 8.5px; fill: #6c706d; }
+  .face-lbl { font-family: "IBM Plex Mono", monospace; fill: #6c706d; }
+  .face-lbl-ac { font-family: "IBM Plex Mono", monospace; fill: #15613B; }
+</style>
+
+<path class="left" d="M32.79 82.8L34.5 90.3L39.52 97.29L47.5 103.3L47.5 103.3L57.89 107.9L70 110.8L83 111.79L83 103.36L70 102.37L57.89 99.47L47.5 94.87L47.5 94.87L39.52 88.86L34.5 81.87L32.79 74.37Z"/><path class="right" d="M83 111.79L96 110.8L108.11 107.9L118.5 103.3L118.5 103.3L126.48 97.29L131.5 90.3L133.21 82.8L133.21 74.37L131.5 81.87L126.48 88.86L118.5 94.87L118.5 94.87L108.11 99.47L96 102.37L83 103.36Z"/><path class="edges" d="M32.79 82.8L34.5 90.3L39.52 97.29L47.5 103.3L47.5 103.3L57.89 107.9L70 110.8L83 111.79L96 110.8L108.11 107.9L118.5 103.3L118.5 103.3L126.48 97.29L131.5 90.3L133.21 82.8M32.79 82.8L32.79 74.37M133.21 82.8L133.21 74.37"/><path class="top" d="M32.79 74.37L34.5 81.87L39.52 88.86L47.5 94.87L47.5 94.87L57.89 99.47L70 102.37L83 103.36L96 102.37L108.11 99.47L118.5 94.87L118.5 94.87L126.48 88.86L131.5 81.87L133.21 74.37L131.5 66.87L126.48 59.87L118.5 53.87L118.5 53.87L108.11 49.26L96 46.37L83 45.38L70 46.37L57.89 49.26L47.5 53.87L47.5 53.87L39.52 59.87L34.5 66.87L32.79 74.37Z"/><path class="left" d="M46.87 74.37L48.1 79.77L51.71 84.8L57.45 89.12L57.45 89.12L64.93 92.44L73.65 94.52L83 95.23L83 83.74L73.65 83.03L64.93 80.94L57.45 77.63L57.45 77.63L51.71 73.31L48.1 68.27L46.87 62.87Z"/><path class="right" d="M83 95.23L92.35 94.52L101.07 92.44L108.55 89.12L108.55 89.12L114.29 84.8L117.9 79.77L119.13 74.37L119.13 62.87L117.9 68.27L114.29 73.31L108.55 77.63L108.55 77.63L101.07 80.94L92.35 83.03L83 83.74Z"/><path class="edges" d="M46.87 74.37L48.1 79.77L51.71 84.8L57.45 89.12L57.45 89.12L64.93 92.44L73.65 94.52L83 95.23L92.35 94.52L101.07 92.44L108.55 89.12L108.55 89.12L114.29 84.8L117.9 79.77L119.13 74.37M46.87 74.37L46.87 62.87M119.13 74.37L119.13 62.87"/><path class="top" d="M46.87 62.87L48.1 68.27L51.71 73.31L57.45 77.63L57.45 77.63L64.93 80.94L73.65 83.03L83 83.74L92.35 83.03L101.07 80.94L108.55 77.63L108.55 77.63L114.29 73.31L117.9 68.27L119.13 62.87L117.9 57.48L114.29 52.44L108.55 48.12L108.55 48.12L101.07 44.81L92.35 42.72L83 42.01L73.65 42.72L64.93 44.81L57.45 48.12L57.45 48.12L51.71 52.44L48.1 57.48L46.87 62.87Z"/><path class="left" d="M41.24 62.87L42.66 69.12L46.83 74.93L53.47 79.92L53.47 79.92L62.12 83.76L72.19 86.17L83 86.99L83 80.86L72.19 80.04L62.12 77.63L53.47 73.79L53.47 73.79L46.83 68.8L42.66 62.99L41.24 56.74Z"/><path class="right" d="M83 86.99L93.81 86.17L103.88 83.76L112.53 79.92L112.53 79.92L119.17 74.93L123.34 69.12L124.76 62.87L124.76 56.74L123.34 62.99L119.17 68.8L112.53 73.79L112.53 73.79L103.88 77.63L93.81 80.04L83 80.86Z"/><path class="edges" d="M41.24 62.87L42.66 69.12L46.83 74.93L53.47 79.92L53.47 79.92L62.12 83.76L72.19 86.17L83 86.99L93.81 86.17L103.88 83.76L112.53 79.92L112.53 79.92L119.17 74.93L123.34 69.12L124.76 62.87M41.24 62.87L41.24 56.74M124.76 62.87L124.76 56.74"/><path class="top" d="M41.24 56.74L42.66 62.99L46.83 68.8L53.47 73.79L53.47 73.79L62.12 77.63L72.19 80.04L83 80.86L93.81 80.04L103.88 77.63L112.53 73.79L112.53 73.79L119.17 68.8L123.34 62.99L124.76 56.74L123.34 50.5L119.17 44.69L112.53 39.69L112.53 39.69L103.88 35.86L93.81 33.45L83 32.63L72.19 33.45L62.12 35.86L53.47 39.69L53.47 39.69L46.83 44.69L42.66 50.5L41.24 56.74Z"/>
+</svg>

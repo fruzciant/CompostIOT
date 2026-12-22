@@ -1,0 +1,106 @@
+{
+ "E1": {
+  "stl": "emisor/Emisor_Base.stl",
+  "material": "PETG",
+  "g": 161.0,
+  "s": 54844,
+  "perimetros": 4,
+  "relleno": 25
+ },
+ "E2": {
+  "stl": "emisor/Emisor_Tapa.stl",
+  "material": "PETG",
+  "g": 49.4,
+  "s": 19808,
+  "perimetros": 4,
+  "relleno": 30
+ },
+ "E3": {
+  "stl": "emisor/Emisor_Empaque_TPU.stl",
+  "material": "TPU 95A",
+  "g": 2.3,
+  "s": 724,
+  "perimetros": 2,
+  "relleno": 100
+ },
+ "E4": {
+  "stl": "emisor/Emisor_Placa_Modulos.stl",
+  "material": "PETG",
+  "g": 17.7,
+  "s": 7548,
+  "perimetros": 3,
+  "relleno": 25
+ },
+ "E5": {
+  "stl": "emisor/Sonda_Humedad_Capuchon.stl",
+  "material": "PETG",
+  "g": 4.2,
+  "s": 1679,
+  "perimetros": 4,
+  "relleno": 100
+ },
+ "E6": {
+  "stl": "emisor/Emisor_Tapon_PG9_TPU.stl",
+  "material": "TPU 95A",
+  "g": 2.0,
+  "s": 748,
+  "perimetros": 3,
+  "relleno": 100
+ },
+ "R1": {
+  "stl": "receptor/Receptor_Base.stl",
+  "material": "PLA+",
+  "g": 23.0,
+  "s": 9422,
+  "perimetros": 3,
+  "relleno": 20
+ },
+ "R2": {
+  "stl": "receptor/Receptor_Tapa.stl",
+  "material": "PLA+",
+  "g": 8.5,
+  "s": 3716,
+  "perimetros": 3,
+  "relleno": 20
+ },
+ "R3": {
+  "stl": "receptor/Receptor_Soporte.stl",
+  "material": "PLA+",
+  "g": 30.3,
+  "s": 10471,
+  "perimetros": 3,
+  "relleno": 15
+ },
+ "E7": {
+  "stl": "emisor_bateria/EmisorBat_Base.stl",
+  "material": "PETG",
+  "g": 219.1,
+  "s": 74311,
+  "perimetros": 4,
+  "relleno": 25
+ },
+ "E8": {
+  "stl": "emisor_bateria/EmisorBat_Placa_Modulos.stl",
+  "material": "PETG",
+  "g": 15.6,
+  "s": 6636,
+  "perimetros": 3,
+  "relleno": 25
+ },
+ "R4": {
+  "stl": "receptor_bateria/Receptor_Bateria_Caja.stl",
+  "material": "PLA+",
+  "g": 42.6,
+  "s": 15339,
+  "perimetros": 3,
+  "relleno": 20
+ },
+ "R5": {
+  "stl": "receptor_bateria/Receptor_Bateria_Tapa_Soporte.stl",
+  "material": "PLA+",
+  "g": 31.2,
+  "s": 11100,
+  "perimetros": 3,
+  "relleno": 15
+ }
+}

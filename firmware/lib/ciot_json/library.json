@@ -1,0 +1,6 @@
+{
+  "name": "ciot_json",
+  "version": "1.0.0",
+  "description": "JSON de ingesta CompostIOT (POST /api/v1/ingest/readings) a partir de una trama CIOT|v1. Requiere bblanchon/ArduinoJson 7 en lib_deps del entorno.",
+  "platforms": "*"
+}

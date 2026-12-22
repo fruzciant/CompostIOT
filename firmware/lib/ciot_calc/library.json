@@ -1,0 +1,9 @@
+{
+  "name": "ciot_calc",
+  "version": "1.0.0",
+  "description": "Conversiones de sensores del Nodo Emisor CompostIOT (pH CWT-Soil-PH-V5, divisor, higrómetro resistivo). Sin dependencias de Arduino.",
+  "platforms": "*",
+  "build": {
+    "flags": "-Wall -Wextra"
+  }
+}

@@ -1,6 +1,6 @@
 # CompostIOT Web (React + TypeScript + Vite)
 
-Interfaz web responsive (escritorio, tablet y teléfono) pensada para aprendices SENA y productores en campo. Este mismo código fuente alimenta también al cliente nativo de escritorio **Go/Wails** (`desktop/`) y a la app móvil **Capacitor** (`mobile/`).
+Interfaz web responsive (escritorio, tablet y teléfono) pensada para aprendices y productores en campo. Este mismo código fuente alimenta también al cliente nativo de escritorio **Go/Wails** (`desktop/`) y a la app móvil **Capacitor** (`mobile/`).
 
 ## Desarrollo local
 
