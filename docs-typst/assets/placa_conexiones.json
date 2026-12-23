@@ -1,0 +1,37 @@
+{
+ "_formato": "Placa 7 x 3 cm, 24 columnas x 10 filas (A arriba, J abajo), paso 2.54 mm, vista por el lado de los componentes. pistas = hilo desnudo por la cara de soldadura. Lo comprueba placa_check.py.",
+ "columnas": 24, "filas": 10, "paso": 2.54, "largo": 70, "ancho": 30,
+ "borneras": [
+  {"ref": "J1", "titulo": "pH", "pines": [["I2", "+V", "12V"], ["I4", "GND", "GND"], ["I6", "SIG", "SIG"], ["I8", "SIG-", "GND"]]},
+  {"ref": "J2", "titulo": "12 V", "pines": [["I11", "+", "12V_ENT"], ["I13", "-", "GND"]]},
+  {"ref": "J3", "titulo": "Temp.", "pines": [["I16", "VDD", "3V3"], ["I18", "DQ", "IO4"], ["I20", "GND", "GND"]]}
+ ],
+ "pines": [
+  {"ref": "H1", "titulo": "a la TTGO", "pines": [["A24", "5V", "5V"], ["B24", "IO36", "IO36"], ["C24", "IO12", "IO12"], ["D24", "IO39", "IO39"], ["E24", "3V3", "3V3"], ["F24", "IO4", "IO4"], ["G24", "GND", "GND"]]},
+  {"ref": "H2", "titulo": "al YL-38", "pines": [["C19", "GND", "GND"], ["C20", "AO", "IO36"], ["C21", "VCC", "IO12"]]}
+ ],
+ "componentes": [
+  {"ref": "D2", "valor": "1N5819", "tipo": "diodo", "a": ["G11", "12V_ENT"], "k": ["C11", "12V"]},
+  {"ref": "D1", "valor": "1N5819", "tipo": "diodo", "a": ["A8", "OUT+"], "k": ["A12", "5V"]},
+  {"ref": "R1", "valor": "4.7 kΩ", "tipo": "resistencia", "a": ["G16", "3V3"], "k": ["G20", "IO4"]},
+  {"ref": "R2", "valor": "10 kΩ", "tipo": "resistencia", "a": ["D6", "SIG"], "k": ["D10", "IO39"]},
+  {"ref": "R3", "valor": "15 kΩ", "tipo": "resistencia", "a": ["C14", "IO39"], "k": ["G14", "GND"]},
+  {"ref": "Puente", "valor": "hilo aislado", "tipo": "puente", "a": ["G13", "GND"], "k": ["B13", "GND"]}
+ ],
+ "hilos": [["A2", "IN+", "12V"], ["A4", "IN-", "GND"], ["A6", "OUT-", "GND"], ["A8", "OUT+", "OUT+"]],
+ "pistas": [
+  {"red": "12V", "puntos": ["I2", "A2"]}, {"red": "12V", "puntos": ["C2", "C11"]},
+  {"red": "12V_ENT", "puntos": ["I11", "G11"]},
+  {"red": "GND", "puntos": ["J4", "J23", "G23", "G24"]},
+  {"red": "GND", "puntos": ["J4", "I4"]}, {"red": "GND", "puntos": ["J8", "I8"]}, {"red": "GND", "puntos": ["J20", "I20"]},
+  {"red": "GND", "puntos": ["J13", "G13", "G14"]},
+  {"red": "GND", "puntos": ["B4", "B19", "C19"]}, {"red": "GND", "puntos": ["B4", "A4"]}, {"red": "GND", "puntos": ["B6", "A6"]},
+  {"red": "SIG", "puntos": ["I6", "D6"]},
+  {"red": "IO39", "puntos": ["D10", "D24"]}, {"red": "IO39", "puntos": ["C14", "D14"]},
+  {"red": "3V3", "puntos": ["I16", "E16", "E24"]},
+  {"red": "IO4", "puntos": ["I18", "F18", "F24"]}, {"red": "IO4", "puntos": ["F20", "G20"]},
+  {"red": "5V", "puntos": ["A12", "A24"]},
+  {"red": "IO12", "puntos": ["C21", "C24"]},
+  {"red": "IO36", "puntos": ["C20", "B20", "B24"]}
+ ]
+}

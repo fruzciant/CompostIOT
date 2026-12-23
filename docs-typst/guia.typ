@@ -11,15 +11,6 @@
 #let sans = "Inter"
 #let mono = "IBM Plex Mono"
 
-// Colores de código de las piezas (iguales a los de las ilustraciones)
-#let code-color = (
-  E1: rgb(43, 107, 77), E2: rgb(204, 158, 77), E3: rgb(237, 120, 38), E4: rgb(61, 92, 140),
-  E5: rgb(128, 87, 158), E6: rgb(184, 51, 46), R1: rgb(31, 120, 133), R2: rgb(204, 158, 77),
-  R3: rgb(107, 115, 128),
-  // Variantes con batería 18650 (mismos colores que la pieza equivalente)
-  E7: rgb(43, 107, 77), E8: rgb(61, 92, 140), R4: rgb(31, 120, 133), R5: rgb(107, 115, 128),
-)
-
 #let letter-w = 8.5in
 #let letter-h = 11in
 
@@ -48,7 +39,7 @@
       align(center + horizon, text(font: sans, size: 104pt, fill: white, stroke: 1.5pt + luma(180),
         top-edge: "bounds", bottom-edge: "bounds")[#n]),
     ))
-    v(step * 9)
+    v(step * 4)
     set text(hyphenate: false)
     set par(justify: false)
     align(right, stack(
@@ -56,7 +47,7 @@
       text(font: sans, size: 27pt, weight: "light", top-edge: "ascender", bottom-edge: "descender")[Parte #n],
       text(font: sans, size: 31pt, weight: "extrabold", top-edge: "ascender", bottom-edge: "descender")[#it.body],
     ))
-    v(step * 2)
+    v(step)
   }
   // Figuras: "FIGURA n" en mono, pequeño
   set figure(supplement: [FIGURA])
@@ -85,8 +76,8 @@
     stroke: (left: rule + color),
     outset: (left: hg, y: 2pt),
     inset: (left: 0pt),
-    above: 12pt,
-    below: 14pt,
+    above: 9pt,
+    below: 11pt,
     breakable: false,
   )[
     #place(top + left, dx: -sw - hg, dy: 0pt, side-box)
@@ -149,6 +140,7 @@
       ..rows.flatten(),
     )
   ]
+  v(9pt)
 }
 
 #let val(x) = text(font: mono, size: 0.9em)[#x]
@@ -167,12 +159,12 @@
   if sub != none { linebreak(); text(font: sans, size: 7.4pt, fill: ink-soft)[#sub] }
 }
 
-// Celda del catálogo de piezas
-#let pieza(img, name, qty, code: none, dims: none, use: none, h: 2.3cm) = {
+// Celda del catálogo de piezas. El dibujo va a tamaño natural (114 × 96 pt como máximo)
+#let pieza(img, name, qty, code: none, dims: none, use: none, h: 3.5cm) = {
   set par(leading: 0.45em, spacing: 0.3em, justify: false)
   set text(top-edge: "ascender", bottom-edge: "descender")
   block(width: 100%, breakable: false)[
-    #box(width: 100%, height: h, align(left + bottom, image(img, height: h, width: 100%, fit: "contain")))
+    #box(width: 100%, height: h, align(left + bottom, image(img)))
     #v(3pt)
     #grid(columns: (1fr, auto),
       text(font: sans, size: 7.6pt, weight: "bold")[#name],

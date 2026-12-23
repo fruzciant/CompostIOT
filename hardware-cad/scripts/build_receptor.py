@@ -1,5 +1,5 @@
 """
-CompostIOT — Nodo Receptor / Gateway (rev. B)
+CompostIOT — Nodo Receptor / Gateway (rev. C)
 Caja vertical para LILYGO TTGO LoRa32 V2.1_1.6 (T3 V1.6.1) de interior.
 
 Por qué vertical: la antena del emisor queda vertical (apuntando al suelo). Si el
@@ -77,9 +77,16 @@ BOSSES = [(XI0 + 5.0, YI1 - 4.5, 3.8), (XI0 + 5.0, YI0 + 4.5, 3.8), (XI1 - 2.5, 
 M3_PILOT_R = 1.3
 M3_CLEAR_R = 1.7
 M3_HEAD_R = 3.1
-M3_HEAD_D = 1.6
+M3_HEAD_D = 1.2       # deja 1.3 mm de tapa bajo la cabeza (con 1.6 quedaban 0.9)
 
-ANT_HOLE = 11.0
+ANT_HOLE = 11.0       # ancho de la ranura en U de la antena, abierta hacia la tapa
+ANT_TAB_GAP = 0.2     # holgura por lado de la lengüeta de R2 que cierra la U
+# Ranuras de pared: cabeza de tornillo <= 7 mm, cuello <= 3.5 mm
+KEY_X = (-12.0, 12.0)
+KEY_Y = YI0 + 4.5
+KEY_HEAD_R = 3.6
+KEY_NECK_W = 3.6
+KEY_L = 7.0
 WIN = (25.0, 14.0)
 WIN_CHAMFER = 1.2
 
@@ -110,7 +117,10 @@ def build_base():
 
     # Antena por la cara superior
     sma_p, _ = FRAME.sma_axis()
-    cuts.append(C.teardrop_y(sma_p.x, YI1 - 1.0, sma_p.z, ANT_HOLE / 2.0, WALL + 3.0, cap=1.5))
+    # En U abierta hacia la tapa: el SMA sobresale de la placa y con un agujero cerrado la TTGO
+    # no puede bajar recta.
+    cuts.append(C.cyl_y(sma_p.x, YI1 - 1.0, sma_p.z, ANT_HOLE / 2.0, WALL + 3.0))
+    cuts.append(C.cbox(sma_p.x, YI1 + WALL / 2.0 + 0.5, sma_p.z, ANT_HOLE, WALL + 3.0, H - sma_p.z + 1.0))
 
     # Ventana lateral derecha: micro-USB + microSD (abierta hacia la tapa)
     ys_usb = [_p(C.USB_S[0], 0).y, _p(C.USB_S[1], 0).y]
@@ -135,11 +145,11 @@ def build_base():
         cuts.append(C.cbox(vx, YI0 + 4.0, -1.0, 2.0, 5.0, FLOOR + 2.0))
     for vx in (-12.0, -4.0, 4.0, 12.0):
         cuts.append(C.cbox(vx, 2.0, -1.0, 2.0, 10.0, FLOOR + 2.0))
-    for kx in (-12.0, 12.0):
-        ky = YI0 + 4.5
-        cuts.append(C.cyl_z(kx, ky, -1.0, 3.6, FLOOR + 2.0 - 1.2))     # entra la cabeza
-        cuts.append(C.cbox(kx, ky + 3.5, -1.0, 3.6, 7.0, FLOOR + 2.0))  # ranura del cuello
-        cuts.append(C.cbox(kx, ky + 3.5, -1.0, 7.2, 7.0, FLOOR + 2.0 - 1.2))
+    # La cabeza entra por el círculo y la caja baja: el cuello queda en la ranura y la cabeza
+    # detrás del fondo, dentro de la caja (hay 6 mm libres hasta la placa).
+    for kx in KEY_X:
+        cuts.append(C.cyl_z(kx, KEY_Y, -1.0, KEY_HEAD_R, FLOOR + 2.0))
+        cuts.append(C.cbox(kx, KEY_Y + KEY_L / 2.0, -1.0, KEY_NECK_W, KEY_L, FLOOR + 2.0))
     body = C.cut_all(body, cuts)
 
     # Rótulos laterales
@@ -170,7 +180,12 @@ def build_lid():
     lip = lip.cut(C.cbox(XI1 - 6.0, OCY, H - 3.0, 12.5, YI1 - YI0 + 4, 4.0))
     for (bx, by, br) in BOSSES:
         lip = lip.cut(C.cyl_z(bx, by, H - 3.0, br + 0.6, 4.0))
-    lid = lid.fuse(lip)
+    # Lengüeta que cierra la U de la antena; el arco inferior deja un paso de Ø11
+    sma_p, _ = FRAME.sma_axis()
+    z_tab = sma_p.z + 4.2
+    tab = C.cbox(sma_p.x, YI1 + WALL / 2.0, z_tab, ANT_HOLE - 2 * ANT_TAB_GAP, WALL, H - z_tab + 0.01).cut(
+        C.cyl_y(sma_p.x, YI1 - 1.0, sma_p.z, ANT_HOLE / 2.0, WALL + 2.0))
+    lid = lid.fuse([lip, tab])
 
     wc = _p(*C.OLED_ACTIVE_C_S)
     inner = C.rrect_face(WIN[0], WIN[1], 1.0, H - 0.01, wc.x, wc.y)
@@ -180,7 +195,7 @@ def build_lid():
     cuts = []
     for (bx, by, br) in BOSSES:
         cuts.append(C.cyl_z(bx, by, H - 3.0, M3_CLEAR_R, LID_T + 5.0))
-        cuts.append(C.cyl_z(bx, by, H + LID_T - M3_HEAD_D, M3_HEAD_R, M3_HEAD_D + 1.0))
+        cuts.append(C.m3_counterbore_down(bx, by, H + LID_T, M3_HEAD_D, M3_HEAD_R, M3_CLEAR_R))
     lid = C.cut_all(lid, cuts)
 
     mark = branding.make_institutional_mark(
@@ -250,17 +265,19 @@ def build_stand(base_w=STAND_BASE_W, battery=False):
     front = C.cbox(OCX, -t / 2.0, 0.0, ch_len + 2 * t, t, t + 4.0)
     back = C.cbox(OCX, depth + t / 2.0, 0.0, ch_len + 2 * t, t, t + 26.0)
     ch = floor.fuse([front, back])
-    # ventana bajo ON/OFF y RST
-    sw_x = (_p(0, C.SWITCH_S[2]).x + _p(0, C.RST_S[3]).x) / 2.0
-    ch = ch.cut(C.cbox(sw_x, depth / 2.0, -1.0, 26.0, depth - 4.0, t + 2.0))
+    # Sin ventana bajo ON/OFF y RST: la cuña y la base la dejaban ciega. Para usarlos se levanta la caja.
     # la caja apoya con el frente hacia -Y local; inclinar hacia atrás
     ch.rotate(App.Vector(0, 0, 0), App.Vector(1, 0, 0), -STAND_TILT)
     base = C.rbox(ch_len + 24.0, base_w, 3.0, 6.0, -3.0, OCX, STAND_BASE_CY)
     bb = ch.BoundBox
-    ch.translate(App.Vector(0, 0, -bb.ZMin - 0.6))
+    dz = -bb.ZMin - 0.6
+    ch.translate(App.Vector(0, 0, dz))
     stand = base.fuse(ch)
-    # cuña de unión bajo el canal inclinado
-    wedge = C.prism_yz([(-t - 1.0, 0.0), (depth + 2 * t, 0.0), (depth + 2 * t, (depth + 2 * t) * math.tan(math.radians(STAND_TILT)) + 1.0)],
+    # cuña de unión bajo el canal inclinado: alta adelante, donde el canal se separa de la base.
+    # Sigue la cara inferior del canal (0.3 mm de solape); no puede asomar dentro de él.
+    c, s = math.cos(math.radians(STAND_TILT)), math.sin(math.radians(STAND_TILT))
+    front_p, back_p = (-t * c, t * s + dz + 0.3), ((depth + t) * c, -(depth + t) * s + dz + 0.3)
+    wedge = C.prism_yz([(front_p[0], -0.5), (back_p[0], -0.5), back_p, front_p],
                        OCX - (ch_len + 2 * t) / 2.0, ch_len + 2 * t)
     stand = stand.fuse(wedge).removeSplitter()
     if battery:

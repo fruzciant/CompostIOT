@@ -57,9 +57,11 @@ jobs:
         with:
           typst-version: "latest"
 
-      - name: Compilar guías y manual LEGO en PDF
+      - name: Comprobar la placa de conexiones y compilar las guías en PDF
         working-directory: docs-typst
-        run: bash build-all.sh
+        run: |
+          python3 placa_check.py
+          bash build-all.sh
 
       - uses: actions/upload-artifact@v4
         with:

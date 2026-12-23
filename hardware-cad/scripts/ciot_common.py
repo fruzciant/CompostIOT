@@ -229,6 +229,27 @@ def standoff(cx, cy, z0, z_top, r_top, r_base, pilot_r=0.0, pilot_depth=0.0):
     return post
 
 
+def m3_counterbore_down(cx, cy, z_face, depth, head_r, clear_r, layer=0.2):
+    """Alojamiento de cabeza que se imprime con su boca contra la cama. Sin apoyo, el
+    anillo del fondo quedaría en el aire; dos escalones de una capa (franja y cuadrado)
+    lo convierten en puentes rectos. z_face = cara exterior; el hueco crece hacia -Z."""
+    big = cyl_z(cx, cy, z_face - depth, head_r, depth + 1.0)
+    strip = cyl_z(cx, cy, z_face - depth - layer, head_r, layer + 0.01).common(
+        cbox(cx, cy, z_face - depth - layer, 2 * clear_r, 4 * head_r, layer + 0.01))
+    square = cbox(cx, cy, z_face - depth - 2 * layer, 2 * clear_r, 2 * clear_r, layer + 0.01)
+    return big.fuse([strip, square])
+
+
+def rring_offsets(length, width, radius, prof0, prof1, z0, z1):
+    """Anillo de pared inclinada: prof = (desfase interior, desfase exterior) respecto a la
+    línea media length x width, en la base (z0) y en la punta (z1)."""
+    def loft(o0, o1):
+        w = [Part.Wire(rrect_face(length + 2 * o, width + 2 * o, radius + o, z).OuterWire.Edges)
+             for o, z in ((o0, z0), (o1, z1))]
+        return Part.makeLoft(w, True, True)
+    return loft(prof0[1], prof1[1]).cut(loft(prof0[0], prof1[0]))
+
+
 def zip_tie_bridge(cx, cy, z0, tunnel_axis="x", arch=5.0, slot_w=4.0, slot_h=1.8, wall=1.6):
     """Puente (arco) para amarre plástico de hasta 3.6 mm de ancho.
     tunnel_axis: dirección por la que pasa el amarre (perpendicular al cable)."""

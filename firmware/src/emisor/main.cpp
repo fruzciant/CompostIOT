@@ -279,6 +279,10 @@ static void runCycle() {
   diag("lectura T=%s%.2f H=%.1f%% (raw=%d) pH=%s (ph_v=%.3f V)%s", d.temp_ok ? "" : "ERROR ", d.temp_c, d.hum_pct,
        d.hum_raw, d.ph_ok ? String(d.ph, 2).c_str() : "NA", d.ph_v, PH_ENABLED ? "" : " [pH deshabilitado]");
 
+  // Sin alimentación en el YL-38, AO cae a 0 V y parecería 100 % de humedad: avisar en el serial.
+  if (d.hum_raw < CIOT_ADC_RAW_FLOOR)
+    diag("ADVERTENCIA humedad: AO en 0 V. Revisar cable IO12 -> VCC y AO -> IO36, o puntas en corto. El 100 %% puede ser falso.");
+
   if (!d.temp_ok) {
     lastStatus = TX_SKIPPED_SENSOR;
     diag("ERROR DS18B20: sin lectura valida (-127/85 o fuera de rango). Revisar sonda y pull-up 4.7k en GPIO%d. No se transmite.",

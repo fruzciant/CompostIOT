@@ -2,88 +2,88 @@
  "E1": {
   "stl": "emisor/Emisor_Base.stl",
   "material": "PETG",
-  "g": 161.0,
-  "s": 54844,
+  "g": 166.9,
+  "s": 58638,
   "perimetros": 4,
   "relleno": 25
  },
  "E2": {
   "stl": "emisor/Emisor_Tapa.stl",
   "material": "PETG",
-  "g": 49.4,
-  "s": 19808,
+  "g": 54.0,
+  "s": 20878,
   "perimetros": 4,
   "relleno": 30
  },
  "E3": {
   "stl": "emisor/Emisor_Empaque_TPU.stl",
   "material": "TPU 95A",
-  "g": 2.3,
-  "s": 724,
+  "g": 1.5,
+  "s": 567,
   "perimetros": 2,
   "relleno": 100
  },
  "E4": {
   "stl": "emisor/Emisor_Placa_Modulos.stl",
   "material": "PETG",
-  "g": 17.7,
-  "s": 7548,
+  "g": 17.8,
+  "s": 7655,
   "perimetros": 3,
   "relleno": 25
  },
  "E5": {
   "stl": "emisor/Sonda_Humedad_Capuchon.stl",
   "material": "PETG",
-  "g": 4.2,
-  "s": 1679,
+  "g": 4.6,
+  "s": 1794,
   "perimetros": 4,
   "relleno": 100
  },
  "E6": {
   "stl": "emisor/Emisor_Tapon_PG9_TPU.stl",
   "material": "TPU 95A",
-  "g": 2.0,
-  "s": 748,
+  "g": 2.3,
+  "s": 829,
   "perimetros": 3,
   "relleno": 100
  },
  "R1": {
   "stl": "receptor/Receptor_Base.stl",
   "material": "PLA+",
-  "g": 23.0,
-  "s": 9422,
+  "g": 22.8,
+  "s": 9491,
   "perimetros": 3,
   "relleno": 20
  },
  "R2": {
   "stl": "receptor/Receptor_Tapa.stl",
   "material": "PLA+",
-  "g": 8.5,
-  "s": 3716,
+  "g": 8.8,
+  "s": 3947,
   "perimetros": 3,
   "relleno": 20
  },
  "R3": {
   "stl": "receptor/Receptor_Soporte.stl",
   "material": "PLA+",
-  "g": 30.3,
-  "s": 10471,
+  "g": 29.5,
+  "s": 9929,
   "perimetros": 3,
   "relleno": 15
  },
  "E7": {
   "stl": "emisor_bateria/EmisorBat_Base.stl",
   "material": "PETG",
-  "g": 219.1,
-  "s": 74311,
+  "g": 227.9,
+  "s": 80588,
   "perimetros": 4,
   "relleno": 25
  },
  "E8": {
   "stl": "emisor_bateria/EmisorBat_Placa_Modulos.stl",
   "material": "PETG",
-  "g": 15.6,
-  "s": 6636,
+  "g": 15.7,
+  "s": 6753,
   "perimetros": 3,
   "relleno": 25
  },
@@ -91,15 +91,15 @@
   "stl": "receptor_bateria/Receptor_Bateria_Caja.stl",
   "material": "PLA+",
   "g": 42.6,
-  "s": 15339,
+  "s": 15341,
   "perimetros": 3,
   "relleno": 20
  },
  "R5": {
   "stl": "receptor_bateria/Receptor_Bateria_Tapa_Soporte.stl",
   "material": "PLA+",
-  "g": 31.2,
-  "s": 11100,
+  "g": 30.4,
+  "s": 10543,
   "perimetros": 3,
   "relleno": 15
  }

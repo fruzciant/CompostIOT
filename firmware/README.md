@@ -37,19 +37,24 @@ Bibliotecas (versiones fijas en `platformio.ini`): plataforma `espressif32@6.9.0
 
 ## 2. Conexiones del Nodo Emisor
 
-Alimentación: **adaptador 12 V DC → diodo Schottky 1N5819 (D2) → riel 12V → módulo reductor (buck) LM2596 o MP1584 ajustado a 5.2 V → diodo Schottky 1N5819 (D1) → pin 5V
-de la TTGO**. El riel de 12 V alimenta también la sonda de pH. PWR en la trama sigue siendo `M`.
+Alimentación: **adaptador 12 V DC, 1 A → D2 (1N5819) → riel 12V → módulo reductor (buck) LM2596 o MP1584 ajustado a
+5.2 V → D1 (1N5819) → pin 5V de la TTGO**. El riel de 12 V alimenta también la sonda de pH. PWR en la trama es `M`.
 
-> ⚠️ **Ajustar la salida del buck a 5.2 V (máx. 5.25 V) con multímetro ANTES de conectar la TTGO.** D1 resta ~0.3 V y permite tener el USB del PC y los 12 V conectados a la vez sin que el buck alimente el puerto USB. Estos módulos
+- **D2** protege el reductor y la sonda de pH si el adaptador se conecta al revés: no pasa corriente y nada enciende.
+  Resta 0.2–0.6 V: con un adaptador al 95 % (11.4 V) quedan ≥ 10.8 V, por encima de los 10 V que pide la sonda.
+- **D1** evita que los 5 V del USB regresen por el reductor hacia el riel de 12 V cuando el adaptador está
+  desconectado. En sentido contrario, el puerto USB ya está protegido por la propia placa (Schottky BAT20J entre
+  VBUS y +5V): el pin 5V no alimenta el computador aunque el USB esté en 4.75 V.
+- Usar un adaptador de **1 A** con protección de cortocircuito. No lleva fusible aparte: ese adaptador ya limita la
+  corriente al valor que soportan los diodos, y un PTC no alcanzaría a disparar con ella.
+
+> ⚠️ **Ajustar la salida del buck a 5.2 V (máx. 5.25 V) con multímetro ANTES de conectar la TTGO.** Ese voltaje se mide en OUT+; después de D1 quedan 4.7–5.1 V con la placa encendida. Estos módulos
 > suelen venir de fábrica con una salida mayor (hasta 12 V o más) y quemarían la placa.
->
-> **D2** (banda hacia el riel de 12V) protege el buck y la sonda de pH si el adaptador se conecta al revés. Resta ~0.4 V:
-> quedan ~11.6 V, dentro de los 10–30 V que pide la sonda.
 
 | Riel / GPIO | Cable (sugerido) | Se conecta a | Notas |
 | :--- | :--- | :--- | :--- |
-| **12 V** | café | Adaptador 12 V (+) → D2 (1N5819, banda hacia el riel), buck **IN+**, pH **marrón** (+V) | La sonda de pH acepta 10–30 V |
-| **5 V** | rojo | Buck **OUT+** → D1 (1N5819, banda hacia 5V) → TTGO **5V** | Buck a 5.2 V; en el riel ~4.9 V |
+| **12 V** | café | Adaptador 12 V (+) → D2 (1N5819, banda hacia 12V) → buck **IN+** y pH **marrón** (+V) | En el riel 11.0–12.5 V. La sonda de pH acepta 10–30 V |
+| **5 V** | rojo | Buck **OUT+** → D1 (1N5819, banda hacia 5V) → TTGO **5V** | Buck a 5.2 V; en el riel ~4.9 V (sin la TTGO, hasta 5.2 V) |
 | **3V3** | naranja | DS18B20 **VDD** + un extremo de la **resistencia 4.7 kΩ** | |
 | **GND** | negro | Adaptador (−), buck IN− y OUT−, TTGO GND, DS18B20 GND, YL-38 GND, pH **negro** y **azul**, R3 15 kΩ | GND común para todo |
 | **IO4** | amarillo | DS18B20 **DQ** + otro extremo de la 4.7 kΩ | Pull-up obligatoria. *Modelo del sensor de temperatura pendiente de confirmar; el firmware asume DS18B20.* |
@@ -58,7 +63,7 @@ de la TTGO**. El riel de 12 V alimenta también la sonda de pH. PWR en la trama 
 | — | — | YL-38 ↔ horquilla YL-69/FC-28 (2 hilos) | La horquilla va en la pila; el módulo YL-38 queda dentro de la caja. `DO` no se usa |
 | **IO39** (S_VN / VN) | verde | Nodo del divisor: pH **amarillo** → **R2 10 kΩ** → IO39 → **R3 15 kΩ** → GND | V_sensor = V_adc × 25/15; 5 V → 3.0 V en IO39 |
 | 34 | — | libre | Reserva (solo entrada, ADC1_CH6) |
-| JST batería | — | 2×18650 (variante con batería) | Solo con el entorno `emisor_bateria` y **sin** el reductor en el pin 5V (ver §11); mide en GPIO35 (divisor ×2 integrado) |
+| JST batería | — | **vacío** en esta versión; 2×18650 (variante con batería) | Solo con el entorno `emisor_bateria` y **sin** el reductor en el pin 5V (ver §11); mide en GPIO35 (divisor ×2 integrado) |
 
 **Sonda de pH ComWinTop CWT-Soil-PH-V5** (salida 0–5 V): marrón = +V (12 V), negro = GND,
 amarillo = salida analógica +, azul = salida analógica − (a GND). Rango pH 3–9, recta de fábrica
@@ -66,10 +71,26 @@ amarillo = salida analógica +, azul = salida analógica − (a GND). Rango pH 3
 
 **¿Por qué IO12 alimenta el higrómetro?** Un higrómetro resistivo con corriente continua permanente
 se corroe por electrólisis en pocas semanas. El firmware pone IO12 en ALTO, espera
-`HUM_POWER_SETTLE_MS` (100 ms), toma `HUM_SAMPLES` lecturas y lo vuelve a BAJO (≈ 5 mA a 3.3 V; el
-GPIO entrega hasta 20 mA). IO12 es además un **pin de arranque** del ESP32 (MTDI): debe estar en
+`HUM_POWER_SETTLE_MS` (100 ms), toma `HUM_SAMPLES` lecturas y lo vuelve a BAJO. No hace falta transistor:
+con el circuito usual del YL-38 a 3.3 V el consumo calculado es ≈ 5 mA (dos LED con 1 kΩ: 3.0; LM393: ≤ 1.0;
+potenciómetro, pull-up de DO y horquilla con 10 kΩ cada uno: 0.33 × 3), y mojar o cortocircuitar la horquilla solo
+suma 0.33 mA porque la limita su resistencia de 10 kΩ. IO12 entrega típicamente hasta 40 mA (hoja de datos del
+ESP32, tabla 5-3) a la máxima intensidad de salida. *Los valores del módulo varían entre fabricantes: para
+confirmarlo, alimentar el YL-38 desde 3V3 con el multímetro en mA en serie; si pasa de 12 mA, no usarlo en IO12.*
+
+IO12 es además un **pin de arranque** del ESP32 (MTDI): debe estar en
 BAJO al encender (BAJO = memoria flash a 3.3 V). Por eso el firmware lo deja como salida en BAJO
 desde la primera instrucción y **nada externo debe tirarlo a ALTO** (no poner pull-up en IO12).
+
+**microSD en el emisor:** opcional y permitida. La ranura comparte IO12 (DAT2) e IO4 (DAT1), pero en modo SPI la
+tarjeta no usa esas líneas y las pull-up de la placa (R37, R38) figuran sin montar en el esquemático. Si con una
+tarjeta concreta la placa no arranca, esa tarjeta tira IO12 a ALTO: retirarla. El receptor ya registra lo mismo.
+
+**Interruptor lateral ON/OFF:** solo corta la batería del JST; ni el pin 5V ni el USB pasan por él. Sin batería
+va en *OFF*: si alguien enchufa una por error, queda desconectada.
+
+**Primera energización:** los puntos de prueba con el multímetro y su valor esperado están en la guía completa
+(parte Electrónica; los datos viven en `docs-typst/diagramas.typ`). Hacerlos antes de conectar los hilos de H1 a la TTGO.
 
 Pines internos de la placa (no cablear): OLED SDA 21 / SCL 22; LoRa SCK 5, MISO 19, MOSI 27,
 CS 18, RST 23, DIO0 26, DIO1 33, DIO2 32; microSD CS 13, MOSI 15, MISO 2, SCK 14 (bus HSPI
@@ -148,8 +169,9 @@ Con dos placas conectadas, indicar el puerto: `pio run -e receptor -t upload --u
 Reglas de envío: si el DS18B20 no da una lectura válida (desconectado = −127 °C, valor de
 encendido 85 °C o fuera de −10..110 °C tras 3 intentos) **no se transmite** (la temperatura es
 obligatoria para el backend) y la OLED muestra `T ERROR` / `SIN TX:T`. La humedad se recorta a
-0..100 %. El pH se envía `NA` si está deshabilitado, si no hay señal en IO39, si el voltaje del sensor es menor que 0.05 V
-(sensor desconectado o sin 12 V: 0 V equivaldría a pH 3) o si el resultado sale de 2.5..9.5; entre
+0..100 %. El pH se envía `NA` si está deshabilitado, si el voltaje del sensor es menor que 0.05 V
+(sensor desconectado o sin 12 V: 0 V equivaldría a pH 3; el ADC no distingue por debajo de ~0.14 V, así que un crudo
+menor que 10 se toma como 0 V y un pH real menor que ~3.3 también sale `NA`) o si el resultado sale de 2.5..9.5; entre
 2.5–3.0 y 9.0–9.5 se recorta a 3.0 / 9.0 (rango del sensor).
 
 ### Qué muestra la OLED del Emisor
@@ -243,11 +265,13 @@ Tarjeta FAT32 (≤ 32 GB). Si no hay tarjeta el firmware sigue funcionando y la 
 | El receptor no recibe | Ambas placas deben tener el mismo firmware de radio (433 MHz, SF9, BW125, sync 0x12). Probar con las placas a 2–3 m y ambas antenas puestas. |
 | `T ERROR`, `-127 °C` en serial | DS18B20 desconectado o **falta la resistencia de 4.7 kΩ entre DATA (GPIO4) y 3V3**. Revisar colores: rojo VDD, negro GND, amarillo DATA. |
 | Lectura fija de 85 °C | El sensor no completó la conversión: revisar alimentación 3V3 y pull-up. |
-| Humedad siempre 0 % | Revisar el cable IO12 → VCC del YL-38 (debe tener 3.3 V solo durante la medición) y AO → IO36; recalibrar `HUM_RAW_DRY/WET`. |
-| Humedad siempre 100 % o subiendo sin regar | Horquilla corroída o en cortocircuito: limpiarla o reemplazarla (consumible). |
-| La placa no arranca o se reinicia en bucle con el higrómetro conectado | Algo tira IO12 a ALTO al encender (pin de arranque): quitar cualquier pull-up en IO12 y revisar el cableado del YL-38. |
+| Humedad siempre 0 % | Horquilla desconectada del YL-38 (AO queda en alto) o seca; revisar sus dos hilos y recalibrar `HUM_RAW_DRY/WET`. |
+| Humedad siempre 100 % | Si `hum_raw` ≈ 0 el serial avisa `ADVERTENCIA humedad`: cable IO12 → VCC del YL-38 suelto (debe tener ~3.3 V solo durante la medición), AO → IO36 suelto o puntas en corto. |
+| Humedad subiendo sin regar | Horquilla corroída o en cortocircuito: limpiarla o reemplazarla (consumible). |
+| La placa no arranca o se reinicia en bucle con el higrómetro conectado | Algo tira IO12 a ALTO al encender (pin de arranque): quitar cualquier pull-up en IO12, revisar el cableado del YL-38 y probar sin la microSD (comparte IO12). |
 | `pH --` con la sonda puesta | `ph_v` < 0.05 V: falta la alimentación de 12 V (cable marrón), el azul no está a GND o el divisor R2/R3 está mal. Si `ph_v` es normal pero el pH sale de 2.5..9.5, revisar la calibración `PH_CAL_*`. |
-| La TTGO no enciende o se calentó | Revisar que el buck entregue **5.2 V** y que D1 no esté al revés (en el riel 5V ~4.9 V) antes de reconectar. |
+| Nada enciende con los 12 V | Adaptador al revés (D2 bloquea) o D2 mal puesto: debe haber 11.0–12.5 V en el riel 12V. |
+| La TTGO no enciende o se calentó | Revisar que el buck entregue **5.2 V** y que D1 no esté al revés (en el riel 5V ~4.9 V) antes de reconectar. El interruptor lateral no influye con 12 V o USB. |
 | `Srv 401` | `DEVICE_KEY` incorrecta en `secrets.h`. |
 | `Srv 404` | El `NODE_ID` no está asignado a una pila **activa** en la web. |
 | No aparece el puerto | Controlador CH9102 (Windows), cable de datos, permisos `dialout` (Linux). |
@@ -262,7 +286,9 @@ Montaje, piezas impresas y lista de compras: parte 7 de la guía completa
 
 **Conexión:** dos portapilas individuales 1×18650 **en paralelo** → módulo de protección 1S
 (DW01A + FS8205A) → fusible PTC 1.1 A → conector JST de batería de la TTGO (P2). La placa no
-trae BMS (lo advierte LilyGO), por eso la protección externa es obligatoria.
+trae BMS (lo advierte LilyGO), por eso la protección externa es obligatoria. **Polaridad del JST** (no hay
+estándar): en el esquemático P2 pin 1 = GND y pin 2 = batería +. Comprobarla con el cable enchufado a la TTGO y sin
+celdas: el hilo negro debe pitar en continuidad con el pin GND, y el rojo no.
 
 > ⚠️ **Nunca conectar la batería al JST mientras el reductor alimenta el pin 5V.** En la T3 V1.6.1
 > el pin 5V es la red +5V, que el transistor Q1 (Si2307) une con la batería cuando no hay USB:

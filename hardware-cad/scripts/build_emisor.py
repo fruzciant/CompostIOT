@@ -1,7 +1,7 @@
 """
-CompostIOT — Nodo Emisor de intemperie (rev. B)
+CompostIOT — Nodo Emisor de intemperie (rev. C)
 Caja paramétrica para LILYGO TTGO LoRa32 V2.1_1.6 (T3 V1.6.1, SX1278 433 MHz)
-+ módulo de pH PH-4502C + placa perforada de conexiones 5×7 cm.
++ sensor de pH CWT-Soil-PH-V5 + placa perforada de conexiones 7×3 cm.
 
 Montaje en campo: vertical, sobre estaca, con TODAS las perforaciones en la cara
 inferior (-Y): antena, alimentación, sondas. La cara superior queda ciega y
@@ -79,20 +79,32 @@ RIM_H = 6.0         # altura del refuerzo (Z = H-RIM_H .. H)
 RIM_CHAMFER = RIM_W - WALL   # chaflán 45° bajo el refuerzo (imprimible sin soporte)
 GROOVE_C = RIM_W / 2.0       # línea media del canal, desde la cara exterior
 GROOVE_W = 2.4
-GROOVE_D = 2.6
-GASKET_BAND = 2.0
-GASKET_H = 2.0
+GROOVE_D = 3.2
+# Empaque de labio: una base que llena el canal y un labio delgado inclinado que la lengüeta
+# dobla. Un anillo macizo de TPU 95A pediría miles de newtons a 4 tornillos M3 y la tapa
+# quedaría abierta por el centro; el labio pide unas decenas (ver verificaciones.empaque).
+GASKET_BAND = 2.2
+GASKET_BASE_H = 0.6
+GASKET_H = 3.0                       # alto total del labio sin comprimir
+LIP_T = 0.5
+LIP_BASE_OFF = -0.95                 # borde interior del labio, desde la línea media del canal
+LIP_LEAN = 0.8                       # corrimiento hacia afuera en la punta
 TONGUE_BAND = 1.4
 TONGUE_H = 1.2
 
 # Tapa
 LID_T = 3.5
+# Nervios interiores (la tapa se imprime boca abajo: crecen hacia arriba, sin soporte). Frenan
+# el pandeo entre tornillos separados 140 mm. El inferior es bajo porque pasa sobre la TTGO.
+RIB_X = 63.0
+RIB_TOP = (40.2, 43.1, 7.5)          # y0, y1, alto
+RIB_BOT = (-43.1, -40.6, 2.8)
 LENS_POCKET = (31.0, 20.0, 2.0)      # rebaje interno para ventana de acrílico 30×19×2
 LENS_SIZE = (30.0, 19.0, 2.0)
 WIN = (25.0, 14.0)                   # abertura visible del OLED
 WIN_CHAMFER = 1.5
 
-# Tornillería tapa: 4× M3×16 autorroscante (o inserto M3 si BOSS_INSERT=True)
+# Tornillería tapa: 4× M3×12 autorroscante (o inserto M3 si BOSS_INSERT=True)
 BOSS_OFF = 8.0
 BOSS_R = 4.5
 BOSS_INSERT = False
@@ -122,10 +134,11 @@ ANT_HOLE = 11.0                      # deja pasar la tuerca moleteada de la ante
 PORTS = [
     # (nombre, x, diámetro, z)
     ("pH", -54.0, HOLE_PG9, GLAND_Z),    # sonda CWT-Soil-PH-V5 (cable de 4 hilos)
-    ("12V", -31.0, HOLE_PG9, GLAND_Z),   # adaptador 12 V DC
-    ("T", -12.0, HOLE_PG7, GLAND_Z),
+    ("12V", -32.0, HOLE_PG9, GLAND_Z),   # adaptador 12 V DC
+    ("T", -11.0, HOLE_PG7, GLAND_Z),
     ("ANT", None, ANT_HOLE, None),   # se calcula desde el eje SMA
-    ("H", 34.0, HOLE_PG7, GLAND_Z),
+    # H pasa bajo la TTGO: x = 47 cae libre entre los Dupont de IO12 (x 40.6) e IO39 (x 53.3)
+    ("H", 47.0, HOLE_PG7, GLAND_Z),
 ]
 
 # Alero superior
@@ -133,6 +146,8 @@ ROOF_T = 3.0
 ROOF_EXT = 18.0      # vuelo por delante de la tapa
 GUSSET_T = 3.0
 GUSSET_DEPTH = 15.0
+GUSSET_TIP = 4.0     # profundidad de la cartela en la punta del alero
+ROOF_GAP = 0.4       # holgura de la tapa con el alero y las cartelas
 
 # Orejas de montaje
 EAR_EXT = 18.0
@@ -153,6 +168,8 @@ PERF_C = (-6.0, 4.0)           # placa perforada 7×3 cm
 BUCK_C = (-36.0, 33.0)         # reductor LM2596 (o MP1584)
 LM393_C = (22.0, 33.0)         # comparador del higrómetro
 MODULE_STANDOFF_H = 4.0
+PLATE_HEAD_D = 1.2             # asiento de la cabeza M3; deja 1.3 mm de placa y 0.3 mm bajo la punta
+MODULE_PILOT_D = 5.4           # piloto de los separadores: entra 1.4 mm en la placa (tornillos de 6)
 
 # Portapilas (variante "bateria"): esquina mínima de cada uno, a lo largo de X.
 HOLDER_GAP = 3.0                       # divisor central entre los dos portapilas
@@ -162,6 +179,9 @@ CRADLE_T = 1.2                         # espesor de los topes laterales exterior
 TIE_X = [-30.0, 8.0]                   # amarres que abrazan los dos portapilas (pasan por encima)
 BMS_C = (41.0, 0.0)                    # zona del módulo de protección 1S (BMS_W en X × BMS_L en Y)
 TTGO_POST_RB = (5.5, 4.6) if BAT else (4.5, 3.8)   # radio base: postes con tornillo / apoyos
+# Cara plana de los postes con tornillo, para despejar el Dupont del primer pin (y_s 27.07)
+POST_FLAT_YS = 27.45
+POST_FLAT_H = 24.0                     # cabezal 2.5 + Dupont 14 + curva del cable
 
 
 def ant_port():
@@ -209,15 +229,20 @@ def build_base():
     ears = C.rbox(L + 2 * EAR_EXT, EAR_Y, EAR_T, 5.0)
     # Alero superior (losa vertical en impresión) + dos cartelas
     # losa del alero separada 0.4 mm de la tapa; unida a la pared superior solo bajo Z = H
-    roof = C.cbox(0, W / 2.0 + 0.4 + ROOF_T / 2.0, 0.0, L, ROOF_T, H + LID_T + ROOF_EXT).fuse(
+    roof_l = L + 2 * (ROOF_GAP + GUSSET_T)
+    roof = C.cbox(0, W / 2.0 + ROOF_GAP + ROOF_T / 2.0, 0.0, roof_l, ROOF_T, H + LID_T + ROOF_EXT).fuse(
         C.cbox(0, W / 2.0 + 0.2, 0.0, L - 2.0, 0.5, H))
-    z_lid_out = H + LID_T + 0.2
     z_top = H + LID_T + ROOF_EXT
     gussets = []
     for sx in (-1, 1):
-        x0 = sx * (L / 2.0) - (GUSSET_T if sx > 0 else 0.0)
-        gussets.append(C.prism_yz([(W / 2.0 + 0.5, z_lid_out), (W / 2.0 + 0.5, z_top),
-                                   (W / 2.0 - GUSSET_DEPTH, z_top)], x0, GUSSET_T))
+        # Por fuera de la tapa: nacen en la cama, se unen a la pared lateral bajo Z = H y son
+        # más hondas en la raíz que en la punta. La tapa entra y sale recta entre las dos.
+        x0 = L / 2.0 + ROOF_GAP if sx > 0 else -L / 2.0 - ROOF_GAP - GUSSET_T
+        y1 = W / 2.0 + ROOF_GAP + 0.1
+        gussets.append(C.prism_yz([(W / 2.0 - GUSSET_DEPTH, 0.0), (y1, 0.0), (y1, z_top),
+                                   (y1 - GUSSET_TIP, z_top), (W / 2.0 - GUSSET_DEPTH, H)], x0, GUSSET_T))
+        gussets.append(C.cbox(sx * (L / 2.0 + ROOF_GAP / 2.0), W / 2.0 - GUSSET_DEPTH + 4.0, 0.0,
+                              ROOF_GAP + 0.4, 8.0, H))
     body = C.fuse_all(body, [ears, roof] + gussets)
 
     # Cavidad: parte baja con pared WALL, chaflán 45°, borde superior RIM_W
@@ -245,7 +270,9 @@ def build_base():
     z_back = FRAME.pcb_back_z()
     for (xs, ys) in C.TTGO_HOLES_S:
         p = FRAME.pt(xs, ys)
-        adds.append(C.standoff(p.x, p.y, FLOOR - 0.2, z_back, 2.8, TTGO_POST_RB[0], M2_PILOT_R, 8.0))
+        flat_x = FRAME.pt(0.0, POST_FLAT_YS).x
+        adds.append(C.standoff(p.x, p.y, FLOOR - 0.2, z_back, 2.8, TTGO_POST_RB[0], M2_PILOT_R, 8.0).cut(
+            C.cbox(flat_x - 5.0, p.y, z_back - POST_FLAT_H, 10.0, 14.0, POST_FLAT_H + 1.0)))
     for (xs, ys) in TTGO_PADS_S:
         p = FRAME.pt(xs, ys)
         adds.append(C.standoff(p.x, p.y, FLOOR - 0.2, z_back, 2.2, TTGO_POST_RB[1]))
@@ -302,17 +329,19 @@ def build_base():
 
     # Rótulos en bajo relieve en la cara inferior exterior, por encima (hacia el frente)
     # de la brida de cada prensaestopas para que no queden tapados.
-    flange_r = {"pH": 11.0, "12V": 11.0, "T": 8.5, "H": 8.5, "ANT": 6.5}
+    flange_r = {"pH": 11.0, "12V": 11.0, "T": 8.5, "H": 8.5, "ANT": 6.4}
     labels = []
     for name, x, d, z in PORTS:
         if name == "ANT":
             x, z = ax, az
-        t = branding.make_text_cutout(name, 0.0, 0.0, 0.0, font_size=4.0, depth=0.5, align="center")
+        # ANT va más pequeño: entre su agujero y el borde solo quedan 6.6 mm
+        t = branding.make_text_cutout(name, 0.0, 0.0, 0.0, font_size=3.0 if name == "ANT" else 4.0, depth=0.5,
+                                      align="center")
         if t is None:
             continue
         # texto creado en XY (normal +Z) -> cara -Y; lectura +X, arriba +Z: no queda en espejo
         t.rotate(App.Vector(0, 0, 0), App.Vector(1, 0, 0), 90)
-        t.translate(App.Vector(x, -W / 2.0, z + flange_r[name] + 3.0))
+        t.translate(App.Vector(x, -W / 2.0, z + flange_r[name] + (3.0 if name == "ANT" else 4.2)))
         labels.append(t)
     if labels:
         body = C.cut_all(body, labels)
@@ -331,7 +360,8 @@ def lid_window_center():
 def build_lid():
     lid = C.rbox(L, W, LID_T, R_OUT, H)
     tongue = C.rring(L - 2 * GROOVE_C, W - 2 * GROOVE_C, R_OUT - GROOVE_C, TONGUE_BAND, TONGUE_H + 0.01, H - TONGUE_H)
-    lid = lid.fuse(tongue)
+    ribs = [C.cbox(0.0, (y0 + y1) / 2.0, H - h, 2 * RIB_X, y1 - y0, h + 0.01) for (y0, y1, h) in (RIB_TOP, RIB_BOT)]
+    lid = lid.fuse([tongue] + ribs)
 
     wx, wy = lid_window_center()
     pl, pw, pd = LENS_POCKET
@@ -347,7 +377,7 @@ def build_lid():
         for sy in (-1, 1):
             bx, by = sx * (L / 2.0 - BOSS_OFF), sy * (W / 2.0 - BOSS_OFF)
             cuts.append(C.cyl_z(bx, by, H - 2.0, M3_CLEAR_R, LID_T + 4.0))
-            cuts.append(C.cyl_z(bx, by, H + LID_T - M3_HEAD_D, M3_HEAD_R, M3_HEAD_D + 1.0))
+            cuts.append(C.m3_counterbore_down(bx, by, H + LID_T, M3_HEAD_D, M3_HEAD_R, M3_CLEAR_R))
     lid = C.cut_all(lid, cuts)
 
     mark = branding.make_institutional_mark(
@@ -373,7 +403,12 @@ def build_lens_ref():
 # ==============================================================================
 def build_gasket():
     z0 = H - GROOVE_D
-    return C.rring(L - 2 * GROOVE_C, W - 2 * GROOVE_C, R_OUT - GROOVE_C, GASKET_BAND, GASKET_H, z0)
+    ln, wd, r = L - 2 * GROOVE_C, W - 2 * GROOVE_C, R_OUT - GROOVE_C
+    base = C.rring(ln, wd, r, GASKET_BAND, GASKET_BASE_H, z0)
+    a = LIP_BASE_OFF
+    lip = C.rring_offsets(ln, wd, r, (a, a + LIP_T), (a + LIP_LEAN, a + LIP_LEAN + LIP_T),
+                          z0 + GASKET_BASE_H - 0.2, z0 + GASKET_H)
+    return base.fuse(lip).removeSplitter()
 
 
 def place_on_bottom(shape, x, z):
@@ -395,7 +430,7 @@ def build_module_plate():
     adds, cuts = [], []
     for (x, y) in PLATE_SCREWS:
         cuts.append(C.cyl_z(x, y, PLATE_Z0 - 1.0, 1.7, PLATE_T + 2.0))
-        cuts.append(C.cyl_z(x, y, z_top - 1.4, 3.1, 2.0))   # asiento cabeza M3 cilíndrica
+        cuts.append(C.cyl_z(x, y, z_top - PLATE_HEAD_D, 3.1, 2.0))   # asiento cabeza M3 cilíndrica
 
     if not BAT:
         # Reductor: marco de 1.2 mm + 2 ranuras para un amarre que pasa por debajo de la placa
@@ -403,15 +438,17 @@ def build_module_plate():
         frame = C.cbox(BUCK_C[0], BUCK_C[1], z_top - 0.1, bl + 3.2, bw + 3.2, 1.3).cut(
             C.cbox(BUCK_C[0], BUCK_C[1], z_top - 1.0, bl, bw, 3.0))
         adds.append(frame)
-        for sy in (-1, 1):
-            cuts.append(C.cbox(BUCK_C[0], BUCK_C[1] + sy * (bw / 2.0 + 3.4), PLATE_Z0 - 1.0, 4.6, 2.2, PLATE_T + 4.0))
+        cuts.append(C.cbox(BUCK_C[0], BUCK_C[1] - bw / 2.0 - 3.4, PLATE_Z0 - 1.0, 4.6, 2.2, PLATE_T + 4.0))
+        # arriba el amarre rodea el canto de la placa: muesca para que no roce la pared de la base
+        cuts.append(C.cbox(BUCK_C[0], PLATE_Y1 - 0.7 + 1.0, PLATE_Z0 - 1.0, 4.6, 3.4, PLATE_T + 4.0))
     else:
         # Sin reductor: ventana grande para pasar los cables de la batería y ver los portapilas.
         # No lleva marco: el reductor no tiene dónde montarse en esta variante.
         cuts.append(C.cbox(BUCK_C[0], BUCK_C[1] - 1.0, PLATE_Z0 - 1.0, 40.0, 18.0, PLATE_T + 2.0))
     # Comparador LM393: un separador M3 en su agujero + apoyo en el otro extremo + amarre
     hx, hy = LM393_C[0] + S.LM393_HOLE[0], LM393_C[1] + S.LM393_HOLE[1]
-    adds.append(C.standoff(hx, hy, z_top - 0.1, z_top + MODULE_STANDOFF_H, 2.8, 3.6, 1.3, MODULE_STANDOFF_H + 1.0))
+    adds.append(C.standoff(hx, hy, z_top - 0.1, z_top + MODULE_STANDOFF_H, 2.8, 3.6))
+    cuts.append(C.cyl_z(hx, hy, z_top + MODULE_STANDOFF_H - MODULE_PILOT_D, 1.3, MODULE_PILOT_D + 1.0))
     adds.append(C.cbox(LM393_C[0] + S.LM393_L / 2.0 - 8.0, LM393_C[1], z_top - 0.1, 3.0, S.LM393_W - 2.0,
                        MODULE_STANDOFF_H + 0.1))
     for sy in (-1, 1):
@@ -421,7 +458,8 @@ def build_module_plate():
     for (dx, dy) in S.PERF_HOLES:
         x = PERF_C[0] + dx
         y = PERF_C[1] + dy
-        adds.append(C.standoff(x, y, z_top - 0.1, z_top + MODULE_STANDOFF_H, 2.4, 3.2, 0.8, MODULE_STANDOFF_H + 1.0))
+        adds.append(C.standoff(x, y, z_top - 0.1, z_top + MODULE_STANDOFF_H, 2.4, 3.2))
+        cuts.append(C.cyl_z(x, y, z_top + MODULE_STANDOFF_H - MODULE_PILOT_D, 0.8, MODULE_PILOT_D + 1.0))
 
     plate = C.fuse_all(plate, adds)
 
@@ -430,7 +468,7 @@ def build_module_plate():
     cuts.append(C.cbox(48.0, 17.0, PLATE_Z0 - 1.0, 16.0, 36.0, PLATE_T + 2.0))
     plate = C.cut_all(plate, cuts)
 
-    t = branding.make_text_cutout("CIOT-E4B" if BAT else "CIOT-E4", 48.0, PLATE_Y1 - 4.0, z_top, font_size=3.0,
+    t = branding.make_text_cutout("CIOT-E4B" if BAT else "CIOT-E4", 41.5, PLATE_Y1 - 4.0, z_top, font_size=2.5,
                                   depth=0.4)
     if t is not None:
         plate = plate.cut(t)
@@ -498,8 +536,8 @@ def orient_for_print(name, shape):
     if rule == ("flip",):
         s.rotate(App.Vector(0, 0, 0), App.Vector(1, 0, 0), 180)
     elif rule == ("bed_from_bottom",):
-        # eje del pasacable apunta a -Y: girarlo para que apunte a +Z (brida exterior en cama)
-        s.rotate(App.Vector(0, 0, 0), App.Vector(1, 0, 0), -90)
+        # en su sitio la brida exterior mira a -Y: girar +90° la deja contra la cama
+        s.rotate(App.Vector(0, 0, 0), App.Vector(1, 0, 0), 90)
     bb = s.BoundBox
     s.translate(App.Vector(-(bb.XMin + bb.XMax) / 2.0, -(bb.YMin + bb.YMax) / 2.0, -bb.ZMin))
     return s

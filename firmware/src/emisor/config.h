@@ -7,7 +7,7 @@
 #define NODE_ID "NODO-01"
 
 // ===================== Variante de alimentación =====================
-// 0 = toma eléctrica: adaptador 12 V -> buck a 5.2 V -> D1 1N5819 -> pin 5V (PWR='M', batería NA, sin deep sleep)
+// 0 = toma eléctrica: adaptador 12 V -> D2 1N5819 -> buck a 5.2 V -> D1 1N5819 -> pin 5V (PWR='M', batería NA, sin deep sleep)
 // 1 = batería interna 2×18650 en paralelo en el conector JST (PWR='B', envía voltaje y usa deep sleep).
 // No editar aquí: grabar el entorno `emisor` (red) o `emisor_bateria` (batería), que lo definen.
 // NUNCA conectar la batería al JST mientras el reductor alimenta el pin 5V (ver firmware/README.md).

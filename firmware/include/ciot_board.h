@@ -19,6 +19,8 @@
 #define PIN_LORA_DIO2 32
 
 // ---- microSD (bus SPI separado HSPI) ----
+// La ranura también une DAT1 a IO4 y DAT2 a IO12 (esquemático T3_V1.6.1, hoja 1). En modo SPI la
+// tarjeta no maneja esas dos líneas, y las pull-up R37/R38 de la placa figuran como NC (sin montar).
 #define PIN_SD_CS 13
 #define PIN_SD_MOSI 15
 #define PIN_SD_MISO 2

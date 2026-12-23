@@ -75,7 +75,7 @@ def bms_ref(cx, cy, z0):
 
 
 # ------------------------------------------------------------------------------
-# Placa perforada 7×5 cm de doble cara
+# Placa perforada 7×3 cm de conexiones
 # ------------------------------------------------------------------------------
 # Placa 3×7 cm (o media placa 5×7 cortada): 70 × 30 mm, agujeros de esquina Ø2–3 mm.
 PERF_L = 70.0
@@ -125,8 +125,10 @@ def gland_ref(kind, wall):
 def build_blank_plug(hole_d, wall):
     neck = Part.makeCylinder(hole_d / 2.0, wall, App.Vector(0, 0, -wall))
     f_out = Part.makeCylinder(hole_d / 2.0 + 3.0, 2.0, App.Vector(0, 0, 0))
-    f_in = Part.makeCone(hole_d / 2.0 - 0.4, hole_d / 2.0 + 1.4, 1.0, App.Vector(0, 0, -wall - 1.6)).fuse(
-        Part.makeCylinder(hole_d / 2.0 + 1.4, 0.6, App.Vector(0, 0, -wall - 0.6)))
+    # labio de retención con las dos caras a 45°: se imprime con la brida en la cama, sin soporte
+    r = hole_d / 2.0
+    f_in = Part.makeCone(r + 1.2, r, 1.2, App.Vector(0, 0, -wall - 1.2)).fuse(
+        Part.makeCone(r - 0.4, r + 1.2, 1.6, App.Vector(0, 0, -wall - 2.8)))
     return neck.fuse([f_out, f_in]).removeSplitter()
 
 
@@ -150,8 +152,13 @@ def build_fork_cap():
     body = body.fuse(nozzle)
     bore = Part.makeCylinder((FORK_CABLE_D + 0.4) / 2.0, CAP_COVER + top + 12.0,
                              App.Vector(0, in_t / 2.0 - FORK_T - 3.0, -1.0))
-    body = body.cut(cavity).cut(bore)
-    # ranura en la boca para que pase la placa de la horquilla y no gire
+    # techo a dos aguas de 45° hasta el paso del cable: sin él, 11.6 mm de puente con un agujero
+    yb, rb = in_t / 2.0 - FORK_T - 3.0, (FORK_CABLE_D + 0.4) / 2.0
+    y0, y1 = -in_t / 2.0, in_t / 2.0
+    roof = C.prism_yz([(y0, CAP_COVER - (yb - rb - y0)), (yb - rb, CAP_COVER), (y0, CAP_COVER)], -in_w / 2.0, in_w).fuse(
+        C.prism_yz([(y1, CAP_COVER - (y1 - yb - rb)), (yb + rb, CAP_COVER), (y1, CAP_COVER)], -in_w / 2.0, in_w))
+    body = body.cut(cavity.cut(roof)).cut(bore)
+    # dos agujeros pasantes Ø2 cerca del techo: sale el aire al rellenar con silicona
     for sx in (-1, 1):
         body = body.cut(Part.makeCylinder(1.0, out_t + 2, App.Vector(sx * (in_w / 2.0 - 3.0), -out_t / 2.0 - 1,
                                                                     CAP_COVER - 3.0), App.Vector(0, 1, 0)))
@@ -213,16 +220,39 @@ def screw_ref(d, length, head_d=None, head_h=None):
     return shaft.fuse(head).cut(slot)
 
 
+def perf_xy(cx, cy, hueco):
+    """Centro de un agujero («C19»: fila C, columna 19) de la placa perforada de 24 × 10, vista por
+    los componentes con las borneras abajo. Distribución: docs-typst/assets/placa_conexiones.json."""
+    f, c = "ABCDEFGHIJ".index(hueco[0]), int(hueco[1:])
+    return cx + (c - 12.5) * 2.54, cy + (4.5 - f) * 2.54
+
+
 def perfboard_ref(cx, cy, z0):
     pcb = Part.makeBox(PERF_L, PERF_W, PERF_T, App.Vector(cx - PERF_L / 2.0, cy - PERF_W / 2.0, z0))
     for (dx, dy) in PERF_HOLES:
         pcb = pcb.cut(Part.makeCylinder(PERF_HOLE_D / 2.0, 5, App.Vector(cx + dx, cy + dy, z0 - 1)))
-    # borneras 5.08 mm en el borde inferior, en el orden de los pasos: 4p (pH), 2p (12 V), 3p (T)
+    z = z0 + PERF_T
+    # borneras de 5.08 mm en el orden de los pasos: J1 (pH, 4 polos), J2 (12 V, 2) y J3 (temperatura, 3)
     blocks = []
-    x = cx - PERF_L / 2.0 + 4.0
-    for n in (4, 2, 3):
-        w = n * 5.08
-        blocks.append(Part.makeBox(w, 7.6, 10.0, App.Vector(x, cy - PERF_W / 2.0 + 2.5, z0 + PERF_T)))
-        x += w + 3.0
-    header = Part.makeBox(2.54 * 8, 2.54, 8.5, App.Vector(cx + 4.0, cy + PERF_W / 2.0 - 6.0, z0 + PERF_T))
-    return {"pcb": pcb, "borneras": Part.makeCompound(blocks), "header": header}
+    for h, n in (("I2", 4), ("I11", 2), ("I16", 3)):
+        x, y = perf_xy(cx, cy, h)
+        blocks.append(Part.makeBox(n * 5.08, 7.6, 10.0, App.Vector(x - 2.54, y - 3.8, z)))
+    # tiras de pines H1 (a la TTGO, vertical) y H2 (al YL-38), y los Dupont hembra que reciben
+    tiras, dup, w = [], [], 2.54
+    for fila in (["%s24" % f for f in "ABCDEFG"], ["C19", "C20", "C21"]):
+        for h in fila:
+            x, y = perf_xy(cx, cy, h)
+            tiras.append(Part.makeBox(w, w, 2.5, App.Vector(x - w / 2, y - w / 2, z)).fuse(
+                Part.makeBox(0.64, 0.64, 6.0, App.Vector(x - 0.32, y - 0.32, z + 2.5))))
+            dup.append(Part.makeBox(w - 0.01, w - 0.01, 14.0, App.Vector(x - w / 2 + 0.005, y - w / 2 + 0.005, z + 2.5)))
+    # diodos y resistencias acostados
+    ax = []
+    for a, b, r, largo in (("G11", "C11", 1.35, 5.0), ("A8", "A12", 1.35, 5.0), ("G16", "G20", 1.15, 6.3),
+                           ("D6", "D10", 1.15, 6.3), ("C14", "G14", 1.15, 6.3)):
+        p, q = [App.Vector(*perf_xy(cx, cy, h), z + r) for h in (a, b)]
+        d = (q - p).normalize()
+        m = (p + q) * 0.5
+        ax.append(Part.makeCylinder(r, largo, m - d * (largo / 2.0), d).fuse(
+            Part.makeCylinder(0.35, (q - p).Length, p, d)))
+    return {"pcb": pcb, "borneras": Part.makeCompound(blocks), "header": Part.makeCompound(tiras),
+            "axiales": Part.makeCompound(ax), "dupont": Part.makeCompound(dup)}

@@ -61,177 +61,195 @@
 })
 
 // ---------------------------------------------------------------------------
-// Esquema de la placa de conexiones 7×3 cm
+// Esquema de la placa de conexiones 7×3 cm, en cuatro bloques independientes.
+// Regla del dibujo: ningún cable se cruza con otro. Los puntos con el mismo nombre
+// (12V, GND) van unidos en la placa; las banderas grises son los 7 hilos de H1.
 // ---------------------------------------------------------------------------
 #let esquema() = canvas(length: 1cm, {
   import draw: *
   let wire(pts, c) = line(..pts, stroke: 1.1pt + c)
-  let dot(p, c) = circle(p, radius: 0.065, fill: c, stroke: none)
-  let resv(x, ytop, ybot, name, val, side: "east") = {
-    let m = (ytop + ybot) / 2
-    line((x, ytop), (x, m + 0.36), stroke: 0.9pt + ink)
-    rect((x - 0.13, m - 0.36), (x + 0.13, m + 0.36), stroke: 0.8pt + ink, fill: white)
-    line((x, m - 0.36), (x, ybot), stroke: 0.9pt + ink)
-    let dx = if side == "east" { 0.2 } else { -0.2 }
-    content((x + dx, m), anchor: if side == "east" { "west" } else { "east" }, lbl([*#name* #val], size: 6pt))
+  let dot(p, c) = circle(p, radius: 0.075, fill: c, stroke: none)
+  let gnd(x, y) = {
+    line((x - 0.2, y), (x + 0.2, y), stroke: 1.1pt + cgnd)
+    line((x - 0.13, y - 0.08), (x + 0.13, y - 0.08), stroke: 1.1pt + cgnd)
+    line((x - 0.06, y - 0.16), (x + 0.06, y - 0.16), stroke: 1.1pt + cgnd)
+    content((x + 0.28, y - 0.08), anchor: "west", lbl("GND", size: 5.6pt))
   }
   let resh(x0, x1, y, name, val) = {
     let m = (x0 + x1) / 2
-    line((x0, y), (m - 0.36, y), stroke: 0.9pt + ink)
-    rect((m - 0.36, y - 0.13), (m + 0.36, y + 0.13), stroke: 0.8pt + ink, fill: white)
-    line((m + 0.36, y), (x1, y), stroke: 0.9pt + ink)
-    content((m, y + 0.32), lbl([*#name* #val], size: 6pt))
+    line((x0, y), (x1, y), stroke: 1.1pt + cph)
+    rect((m - 0.38, y - 0.14), (m + 0.38, y + 0.14), stroke: 0.8pt + ink, fill: white)
+    content((m, y + 0.34), lbl([*#name* · #val], size: 6.3pt))
   }
-  let term(x, y, title, pins, fill: rgb("#DDEFE3")) = {
-    let w = pins.len() * 0.55
-    rect((x, y), (x + w, y + 0.62), stroke: 0.8pt + ink, fill: fill)
-    content((x + w / 2, y - 0.3), lbl(title, size: 6.2pt, weight: "bold"))
-    for (i, p) in pins.enumerate() {
-      content((x + 0.275 + i * 0.55, y + 0.31), mono(p, size: 5.2pt))
-    }
+  let resv(x, ytop, ybot, name, val) = {
+    let m = (ytop + ybot) / 2
+    line((x, ytop), (x, ybot), stroke: 1.1pt + ink)
+    rect((x - 0.14, m - 0.32), (x + 0.14, m + 0.32), stroke: 0.8pt + ink, fill: white)
+    content((x + 0.26, m), anchor: "west", lbl([*#name* · #val], size: 6.3pt))
   }
-  let px(x0, i) = x0 + 0.275 + i * 0.55
-  // rieles
-  let y12 = 5.6
-  let y5 = 5.0
-  let y3 = 4.4
-  let yg = 0.0
-  let xe = 12.3
-  wire(((0.1, y12), (xe - 0.6, y12)), c12v)
-  wire(((0.1, y5), (xe, y5)), c5v)
-  wire(((0.1, y3), (xe - 0.15, y3)), c3v)
-  wire(((0.1, yg), (xe + 0.3, yg)), cgnd)
-  content((-0.05, y12), anchor: "east", lbl("12V", fill: c12v, weight: "bold"))
-  content((-0.05, y5), anchor: "east", lbl("5V", fill: c5v, weight: "bold"))
-  content((-0.05, y3), anchor: "east", lbl("3V3", fill: c3v, weight: "bold"))
-  content((-0.05, yg), anchor: "east", lbl("GND", weight: "bold"))
-
-  let yt = 1.6   // fila de borneras
-  let ytt = yt + 0.62
-  // J1 · sensor de pH CWT (4 hilos)
-  let x1 = 0.3
-  term(x1, yt, "J1 · pH", ("+V", "GND", "SIG", "SIG−"))
-  wire(((px(x1, 0), ytt), (px(x1, 0), y12)), c12v); dot((px(x1, 0), y12), c12v)
-  wire(((px(x1, 1), yt), (px(x1, 1), yg)), cgnd); dot((px(x1, 1), yg), cgnd)
-  wire(((px(x1, 3), yt), (px(x1, 3), yg)), cgnd); dot((px(x1, 3), yg), cgnd)
-  // J2 · entrada 12 V
-  let x2 = 2.85
-  term(x2, yt, "J2 · 12 V", ("+", "−"))
-  wire(((px(x2, 0), ytt), (px(x2, 0), 2.85)), c12v)
-  // D2 contra polaridad invertida: ánodo en J2 +, banda hacia el riel
-  let xd = px(x2, 0)
-  line((xd - 0.17, 2.85), (xd + 0.17, 2.85), (xd, 3.13), close: true, stroke: 0.8pt + ink, fill: white)
-  line((xd - 0.17, 3.15), (xd + 0.17, 3.15), stroke: 1pt + ink)
-  content((xd + 0.25, 3.0), anchor: "west", lbl([*D2* 1N5819], size: 5.6pt))
-  wire(((xd, 3.15), (xd, y12)), c12v); dot((xd, y12), c12v)
-  wire(((px(x2, 1), yt), (px(x2, 1), yg)), cgnd); dot((px(x2, 1), yg), cgnd)
-  // J3 · DS18B20
-  let x3 = 4.3
-  term(x3, yt, "J3 · Temp.", ("VDD", "DQ", "GND"))
-  wire(((px(x3, 0), ytt), (px(x3, 0), y3)), c3v); dot((px(x3, 0), y3), c3v)
-  wire(((px(x3, 2), yt), (px(x3, 2), yg)), cgnd); dot((px(x3, 2), yg), cgnd)
-
-  // H1 hacia la TTGO
-  let hx = 12.6
-  let pins = (("5V", 4.7, c5v), ("3V3", 4.2, c3v), ("IO39", 3.75, cph), ("IO36", 3.2, chum),
-    ("IO12", 2.65, csw), ("IO4", 2.1, cdq), ("GND", 0.7, cgnd))
-  rect((hx, 0.4), (hx + 0.75, 5.0), stroke: 0.8pt + ink, fill: rgb("#E9E9E6"))
-  content((hx + 0.37, 5.25), lbl("H1 → TTGO", size: 6.2pt, weight: "bold"))
-  for (nm, y, c) in pins {
-    circle((hx + 0.16, y), radius: 0.07, fill: c, stroke: none)
-    content((hx + 0.29, y), anchor: "west", mono(nm, size: 5pt))
+  // diodo horizontal: corriente de izquierda a derecha, barra = banda del componente
+  let diodo(x, y, name) = {
+    line((x - 0.2, y + 0.18), (x - 0.2, y - 0.18), (x + 0.14, y), close: true, stroke: 0.8pt + ink, fill: white)
+    line((x + 0.16, y + 0.2), (x + 0.16, y - 0.2), stroke: 1.6pt + ink)
+    content((x, y + 0.42), lbl([*#name* · 1N5819], size: 6.3pt))
+    content((x + 0.22, y - 0.36), lbl("banda", size: 6pt))
   }
-  wire(((xe, y5), (xe, 4.7), (hx + 0.16, 4.7)), c5v); dot((xe, y5), c5v)
-  wire(((xe - 0.15, y3), (xe - 0.15, 4.2), (hx + 0.16, 4.2)), c3v); dot((xe - 0.15, y3), c3v)
-  wire(((xe + 0.3, yg), (xe + 0.3, 0.7), (hx + 0.16, 0.7)), cgnd); dot((xe + 0.3, yg), cgnd)
+  // bandera de H1 (hilo hacia la TTGO); la punta izquierda toca el cable
+  let h1(x, y, pin, c) = {
+    line((x, y), (x + 0.2, y + 0.19), (x + 1.55, y + 0.19), (x + 1.55, y - 0.19), (x + 0.2, y - 0.19), close: true,
+      stroke: 0.7pt + ink, fill: rgb("#E9E9E6"))
+    circle((x + 0.3, y), radius: 0.07, fill: c, stroke: none)
+    content((x + 0.45, y), anchor: "west", mono("H1·" + pin, size: 6pt))
+  }
+  let riel(x, y, name, c) = {
+    rect((x, y - 0.17), (x + 0.68, y + 0.17), stroke: 0.8pt + c, fill: white, radius: 0.08)
+    content((x + 0.34, y), lbl(name, size: 6pt, fill: c, weight: "bold"))
+  }
+  let bloque(x0, y0, x1, y1, title) = {
+    rect((x0, y0), (x1, y1), stroke: 0.5pt + rule-color, radius: 0.1)
+    content((x0 + 0.18, y1 - 0.26), anchor: "west", lbl(title, size: 6.8pt, weight: "bold"))
+  }
+  // bornera o conector vertical con los pines al borde derecho
+  let conector(x, w, ys, names, title, fill: rgb("#DDEFE3")) = {
+    let top = calc.max(..ys) + 0.28
+    let bot = calc.min(..ys) - 0.28
+    rect((x, bot), (x + w, top), stroke: 0.8pt + ink, fill: fill)
+    content((x + w / 2, top + 0.2), lbl(title, size: 6.3pt, weight: "bold"))
+    for (y, n) in ys.zip(names) { content((x + w - 0.08, y), anchor: "east", lbl(n, size: 5.8pt)) }
+  }
 
-  // pH: SIG -> R2 10k -> nodo -> IO39 ; nodo -> R3 15k -> GND
-  wire(((px(x1, 2), ytt), (px(x1, 2), 3.75), (9.9, 3.75)), cph)
-  resh(9.9, 10.95, 3.75, "R2", "10 kΩ")
-  wire(((10.95, 3.75), (hx + 0.16, 3.75)), cph)
-  dot((11.3, 3.75), cph)
-  wire(((11.3, 3.75), (11.3, 1.45)), cph)
-  resv(11.3, 1.45, yg, "R3", "15 kΩ")
-  dot((11.3, yg), cgnd)
+  // --- 1. Alimentación -------------------------------------------------------
+  bloque(0, 5.0, 14.15, 8.15, "1 · Alimentación")
+  let yp = 7.0
+  let yn = 5.75
+  conector(0.25, 1.1, (yp, yn), ([*+*], [*−*]), "J2 · 12 V")
+  wire(((1.35, yp), (6.0, yp)), c12v)
+  diodo(2.6, yp, "D2")
+  dot((4.2, yp), c12v)
+  wire(((4.2, yp), (4.2, 6.55)), c12v)
+  riel(3.86, 6.38, "12V", c12v)
+  wire(((1.35, yn), (6.0, yn)), cgnd)
+  dot((4.2, yn), cgnd); wire(((4.2, yn), (4.2, 5.45)), cgnd); gnd(4.2, 5.45)
+  rect((6.0, 5.4), (8.5, 7.35), stroke: 0.8pt + ink, fill: rgb("#DCE6F5"))
+  content((7.25, 6.52), lbl("Reductor", size: 6.8pt, weight: "bold"))
+  content((7.25, 6.22), lbl("ajustar a 5.2 V", size: 5.8pt, fill: ink-soft))
+  content((6.08, yp), anchor: "west", mono("IN+", size: 5.8pt)); content((6.08, yn), anchor: "west", mono("IN−", size: 5.8pt))
+  content((8.42, yp), anchor: "east", mono("OUT+", size: 5.8pt)); content((8.42, yn), anchor: "east", mono("OUT−", size: 5.8pt))
+  wire(((8.5, yp), (12.4, yp)), c5v)
+  diodo(9.7, yp, "D1")
+  content((11.5, yp + 0.24), lbl("riel 5V", size: 6pt, fill: c5v, weight: "bold"))
+  h1(12.4, yp, "5V", c5v)
+  wire(((8.5, yn), (12.4, yn)), cgnd)
+  dot((10.4, yn), cgnd); wire(((10.4, yn), (10.4, 5.45)), cgnd); gnd(10.4, 5.45)
+  h1(12.4, yn, "GND", cgnd)
 
-  // DS18B20: DQ con R1 4.7k a 3V3 -> IO4
-  wire(((px(x3, 1), ytt), (px(x3, 1), 2.9), (11.9, 2.9), (11.9, 2.1), (hx + 0.16, 2.1)), cdq)
-  resv(6.3, y3, 2.9, "R1", "4.7 kΩ")
-  dot((6.3, y3), c3v); dot((6.3, 2.9), cdq)
+  // --- 2. pH -----------------------------------------------------------------
+  bloque(0, 0, 7.0, 4.75, "2 · pH")
+  conector(0.25, 1.75, (3.45, 2.7, 1.95, 0.75), ([marrón · *+V*], [negro · *GND*], [amarillo · *SIG*], [azul · *SIG−*]), "J1 · pH")
+  wire(((2.0, 3.45), (3.0, 3.45)), c12v); riel(3.0, 3.45, "12V", c12v)
+  wire(((2.0, 2.7), (2.5, 2.7), (2.5, 2.62)), cgnd); gnd(2.5, 2.62)
+  wire(((2.0, 1.95), (3.0, 1.95)), cph)
+  resh(3.0, 4.6, 1.95, "R2", "10 kΩ")
+  wire(((4.6, 1.95), (5.3, 1.95)), cph)
+  dot((4.6, 1.95), cph)
+  resv(4.6, 1.95, 0.55, "R3", "15 kΩ"); gnd(4.6, 0.55)
+  h1(5.3, 1.95, "IO39", cph)
+  wire(((2.0, 0.75), (2.5, 0.75), (2.5, 0.55)), cgnd); gnd(2.5, 0.55)
 
-  // Reductor 12 -> 5 V con diodo D1
-  rect((6.95, 0.35), (8.75, 1.45), stroke: 0.8pt + ink, fill: rgb("#DCE6F5"))
-  content((7.85, 1.05), lbl("Reductor", size: 6pt, weight: "bold"))
-  content((7.85, 0.68), lbl("ajustar a 5.2 V", size: 5.4pt, fill: ink-soft))
-  content((7.12, 1.62), mono("IN+", size: 4.8pt)); content((8.55, 1.62), mono("OUT+", size: 4.8pt))
-  wire(((7.15, 1.45), (7.15, y12)), c12v); dot((7.15, y12), c12v)
-  wire(((7.15, 0.35), (7.15, yg)), cgnd); dot((7.15, yg), cgnd)
-  wire(((8.55, 0.35), (8.55, yg)), cgnd); dot((8.55, yg), cgnd)
-  wire(((8.55, 1.45), (8.55, 3.22)), c5v)
-  // diodo Schottky (triángulo + barra), ánodo abajo
-  line((8.38, 3.22), (8.72, 3.22), (8.55, 3.5), close: true, stroke: 0.8pt + ink, fill: white)
-  line((8.38, 3.52), (8.72, 3.52), stroke: 1pt + ink)
-  content((8.8, 3.37), anchor: "west", lbl([*D1* 1N5819], size: 5.6pt))
-  wire(((8.55, 3.52), (8.55, y5)), c5v); dot((8.55, y5), c5v)
+  // --- 3. Temperatura --------------------------------------------------------
+  bloque(7.3, 1.9, 14.15, 4.75, "3 · Temperatura")
+  conector(7.55, 1.75, (3.65, 2.95, 2.35), ([rojo · *VDD*], [amarillo · *DQ*], [negro · *GND*]), "J3 · Temp.")
+  wire(((9.3, 3.65), (12.4, 3.65)), c3v)
+  wire(((9.3, 2.95), (12.4, 2.95)), cdq)
+  dot((10.4, 3.65), c3v); dot((10.4, 2.95), cdq)
+  // R1 vertical entre 3V3 y DQ
+  line((10.4, 3.65), (10.4, 2.95), stroke: 1.1pt + ink)
+  rect((10.27, 3.1), (10.53, 3.5), stroke: 0.8pt + ink, fill: white)
+  content((10.64, 3.3), anchor: "west", lbl([*R1* · 4.7 kΩ], size: 6.3pt))
+  h1(12.4, 3.65, "3V3", c3v)
+  h1(12.4, 2.95, "IO4", cdq)
+  wire(((9.3, 2.35), (9.8, 2.35), (9.8, 2.24)), cgnd); gnd(9.8, 2.24)
 
-  // H2 hacia el comparador LM393 del higrómetro
-  let x4 = 9.25
-  term(x4, 0.35, "", ("VCC", "GND", "AO"), fill: rgb("#E9E9E6"))
-  content((x4 + 0.82, 1.2), lbl("H2 → LM393", size: 6.2pt, weight: "bold"))
-  wire(((px(x4, 1), 0.35), (px(x4, 1), yg)), cgnd); dot((px(x4, 1), yg), cgnd)
-  wire(((px(x4, 0), 0.97), (px(x4, 0), 2.65), (hx + 0.16, 2.65)), csw)
-  wire(((px(x4, 2), 0.97), (px(x4, 2), 3.2), (hx + 0.16, 3.2)), chum)
+  // --- 4. Humedad ------------------------------------------------------------
+  bloque(7.3, -1.0, 14.15, 1.75, "4 · Humedad")
+  conector(7.55, 1.75, (0.7, 0.1, -0.5), ([*VCC*], [*GND*], [*AO*]), "H2 → YL-38", fill: rgb("#E9E9E6"))
+  wire(((9.3, 0.7), (12.4, 0.7)), csw); h1(12.4, 0.7, "IO12", csw)
+  wire(((9.3, 0.1), (9.8, 0.1), (9.8, -0.02)), cgnd); gnd(9.8, -0.02)
+  wire(((9.3, -0.5), (12.4, -0.5)), chum); h1(12.4, -0.5, "IO36", chum)
+  content((10.95, 0.1), anchor: "west", lbl("el pin DO del YL-38 no se usa", size: 5.8pt, fill: ink-soft))
+
+  content((0.05, -0.28), anchor: "west", lbl("12V y GND: todos los puntos con ese nombre van unidos.", size: 6pt, fill: ink-soft))
+  content((0.05, -0.58), anchor: "west", lbl("H1·x: hilo Dupont al pin x de la TTGO; la línea lleva su color.", size: 6pt, fill: ink-soft))
 })
+
+// ---------------------------------------------------------------------------
+// Primera energización: pruebas en orden (estado, dónde medir, valor esperado).
+// Fuente única: la guía las muestra con tabla(); los valores salen del esquema de arriba.
+// ---------------------------------------------------------------------------
+#let pruebas-sin-energia = (
+  ([12V – GND · 5V – GND · 3V3 – GND], [ohmios], [No pita. En 12V y 5V la lectura puede arrancar baja y subir: son los condensadores del reductor.]),
+  ([H1·IO39 – GND], [ohmios], [≈ 15 kΩ (R3)]),
+  ([H1·IO39 – J1 SIG], [ohmios], [≈ 10 kΩ (R2)]),
+  ([H1·IO4 – H1·3V3], [ohmios], [≈ 4.7 kΩ (R1)]),
+  ([J1 GND y J1 SIG− – GND], [continuidad], [Pita]),
+  ([D2: roja en J2 +, negra en riel 12V], [diodo], [0.1–0.4 V; con las puntas al revés, «OL»]),
+  ([D1: roja en OUT+, negra en riel 5V], [diodo], [0.1–0.4 V; con las puntas al revés, «OL»]),
+)
+#let pruebas-con-energia = (
+  ([1 · Adaptador solo], [roja en +, negra en −], [11.4–12.6 V, sin signo menos]),
+  ([2 · Adaptador en J2, sin sensores ni TTGO], [riel 12V], [11.0–12.5 V]),
+  ([2 · igual], [OUT+ del reductor], [5.15–5.25 V]),
+  ([2 · igual], [hilo 5V de H1], [4.9–5.2 V]),
+  ([2 · igual], [hilos 3V3, IO4, IO12, IO36 e IO39 de H1], [0 V en los cinco]),
+  ([3 · Más el sensor de pH], [J1 SIG], [0–5 V]),
+  ([3 · igual], [hilo IO39 de H1], [0.6 veces lo anterior; nunca más de 3.1 V]),
+  ([4 · Todo, con antena], [riel 5V], [4.7–5.1 V]),
+  ([4 · igual], [H1·3V3], [3.2–3.4 V]),
+)
 
 // ---------------------------------------------------------------------------
 // Instalación en campo (vista lateral, sin escala)
 // ---------------------------------------------------------------------------
-#let instalacion() = canvas(length: 1cm, {
+#let instalacion() = canvas(length: 0.9cm, {
   import draw: *
-  // suelo
-  line((-0.5, 0), (13.5, 0), stroke: 1pt + ink)
-  for i in range(0, 28) {
-    line((-0.4 + i * 0.5, 0), (-0.65 + i * 0.5, -0.25), stroke: 0.5pt + ink-soft)
-  }
-  // pila de compost
+  let hoja(p, q) = line(p, q, stroke: 0.4pt + ink-soft)
+  // suelo y pila
+  line((-0.6, 0), (13.6, 0), stroke: 1pt + ink)
+  for i in range(0, 28) { line((-0.4 + i * 0.5, 0), (-0.65 + i * 0.5, -0.25), stroke: 0.5pt + ink-soft) }
   bezier((5.2, 0), (13.2, 0), (7.2, 5.6), (11.4, 5.6), stroke: 1pt + ink, fill: rgb("#EFE8DA"))
-  content((9.3, 3.15), lbl("pila de compost", size: 7pt, fill: ink-soft))
-  // estaca
+  content((10.15, 3.15), lbl("pila de compost", size: 7pt, fill: ink-soft))
+  // estaca y caja de perfil, con el frente a la derecha
   rect((0.8, -0.9), (1.15, 6.2), stroke: 0.8pt + ink, fill: rgb("#E6D7BF"))
-  // caja (vista lateral): frente a la derecha
-  rect((1.15, 2.2), (1.75, 5.2), stroke: 1pt + ink, fill: rgb("#DCE8E0"))
-  line((1.15, 5.2), (2.25, 5.2), stroke: 1.6pt + ink)
-  content((2.35, 5.5), anchor: "west", lbl("alero", size: 6.5pt))
-  // antena hacia abajo
-  rect((1.38, 1.15), (1.55, 2.2), stroke: 0.6pt + ink, fill: ink)
-  line((1.55, 1.5), (2.3, 3.2), stroke: 0.4pt + ink-soft)
-  content((2.35, 3.3), anchor: "west", lbl("antena 433 MHz hacia abajo", size: 6.5pt))
-  // cota altura
+  rect((1.15, 2.2), (1.95, 5.2), stroke: 1pt + ink, fill: rgb("#DCE8E0"))
+  line((1.15, 5.2), (2.45, 5.2), stroke: 1.6pt + ink)
+  content((2.55, 5.2), anchor: "west", lbl("alero", size: 6.5pt))
+  content((2.15, 3.7), anchor: "west", lbl("Nodo Emisor", size: 6.5pt, weight: "bold"))
+  rect((1.7, 1.25), (1.86, 2.2), stroke: 0.6pt + ink, fill: ink)
+  hoja((1.92, 1.75), (2.45, 1.75))
+  content((2.52, 1.75), anchor: "west", lbl("antena", size: 6.5pt))
+  hoja((0.12, 2.2), (0.74, 2.2))
   line((0.3, 0), (0.3, 2.2), stroke: 0.5pt + ink-soft, mark: (start: ">", end: ">"))
   content((0.2, 1.1), anchor: "east", lbl("40–60 cm", size: 6.5pt))
-  // cables con curva de goteo
-  let cab(y_end, x_end, c) = {
-    bezier((1.6, 2.2), (x_end, y_end), (1.7, 0.6), (3.2, 0.25), stroke: 1pt + c)
-  }
-  bezier((1.62, 2.2), (4.6, 0.9), (1.6, 0.55), (3.0, 0.55), stroke: 1.1pt + cgnd)
-  content((2.55, 0.32), lbl("curva de goteo", size: 6.3pt))
-  // sondas dentro de la pila
-  bezier((4.6, 0.9), (7.6, 1.6), (5.6, 1.0), (6.6, 1.6), stroke: 1pt + cdq)
-  rect((7.6, 1.5), (9.3, 1.7), stroke: 0.6pt + ink, fill: luma(200))
-  content((8.45, 2.25), lbl("DS18B20 en el núcleo", size: 6.3pt))
-  content((8.45, 1.97), lbl("≥ 40 cm desde el borde", size: 5.8pt, fill: ink-soft))
-  bezier((4.6, 0.9), (6.55, 3.65), (5.2, 2.6), (6.0, 3.65), stroke: 1pt + chum)
-  rect((6.55, 2.0), (6.75, 3.65), stroke: 0.6pt + ink, fill: rgb("#BFD8C4"))
-  rect((6.5, 3.65), (6.8, 4.15), stroke: 0.6pt + ink, fill: luma(225))
-  line((6.8, 4.1), (7.0, 4.75), stroke: 0.4pt + ink-soft)
-  content((7.05, 4.85), anchor: "west", lbl("horquilla: capuchón fuera del compost", size: 6.3pt))
-  // sonda de pH en la capa exterior (ladera derecha)
-  bezier((4.6, 0.9), (11.0, 2.6), (7.0, 0.4), (10.2, 1.2), stroke: 1pt + cph)
-  rect((10.85, 2.6), (11.75, 3.3), stroke: 0.6pt + ink, fill: luma(60))
-  line((11.15, 2.6), (11.15, 1.75), stroke: 1pt + luma(120))
-  line((11.45, 2.6), (11.45, 1.75), stroke: 1pt + luma(120))
-  content((11.95, 3.5), anchor: "west", lbl("pH: capa exterior,", size: 6.3pt))
-  content((11.95, 3.15), anchor: "west", lbl("15–20 cm, < 60 °C", size: 5.8pt, fill: ink-soft))
+  // tres cables, uno por sonda: bajan de la caja antes de subir a la pila
+  let cable(c, ..p) = hobby(..p, stroke: 1.1pt + c)
+  cable(cph, (1.26, 2.2), (1.36, 1.2), (2.2, 0.5), (3.6, 0.55), (5.0, 1.45), (6.6, 2.2))
+  cable(cdq, (1.36, 2.2), (1.48, 1.22), (2.25, 0.62), (3.7, 0.62), (5.6, 1.15), (8.3, 1.55))
+  cable(chum, (1.46, 2.2), (1.6, 1.0), (2.3, 0.74), (3.6, 0.95), (5.4, 2.55), (7.2, 4.6), (8.25, 5.1), (8.6, 4.7))
+  content((2.9, 0.24), lbl("curva de goteo", size: 6.3pt))
+  // sensor de pH: bajo la superficie, lejos del núcleo
+  for y in (2.08, 2.34) { line((7.4, y), (8.0, y), stroke: 1.2pt + luma(120)) }
+  rect((6.6, 1.95), (7.4, 2.47), stroke: 0.6pt + ink, fill: luma(60))
+  content((8.12, 2.34), anchor: "west", lbl([*pH*, en la capa exterior], size: 6.3pt))
+  content((8.12, 2.06), anchor: "west", lbl("a 15–20 cm, menos de 60 °C", size: 5.8pt, fill: ink-soft))
+  // temperatura: en el núcleo
+  rect((8.3, 1.46), (9.9, 1.64), stroke: 0.6pt + ink, fill: luma(200))
+  content((9.1, 1.15), lbl([*DS18B20*, en el núcleo], size: 6.3pt))
+  content((9.1, 0.87), lbl("a 40 cm o más del borde", size: 5.8pt, fill: ink-soft))
+  // humedad: horquilla vertical con el capuchón afuera
+  for x in (8.44, 8.66) { rect((x, 2.8), (x + 0.1, 4.15), stroke: 0.5pt + ink, fill: rgb("#BFD8C4")) }
+  rect((8.4, 4.15), (8.8, 4.7), stroke: 0.6pt + ink, fill: luma(225))
+  hoja((8.86, 4.55), (9.3, 4.85))
+  content((9.38, 4.9), anchor: "west", lbl([*Horquilla*, con el capuchón afuera], size: 6.3pt))
 })
 
 // ---------------------------------------------------------------------------
@@ -255,8 +273,8 @@
   content((0.1, 4.1), anchor: "west", lbl("Portapilas individuales, en PARALELO (+ con +, − con −)", size: 6pt, fill: ink-soft))
   // paralelo
   wire(((3.15, 3.2), (3.6, 3.2), (3.6, 1.8), (3.15, 1.8)), cbat); dot((3.6, 2.5), cbat)
-  wire(((0.4, 3.2), (0.1, 3.2), (0.1, 1.8), (0.4, 1.8)), cgnd)
-  wire(((0.1, 1.8), (0.1, 0.6), (4.6, 0.6)), cgnd)
+  wire(((0.4, 3.2), (0.1, 3.2), (0.1, 1.8), (0.4, 1.8)), cgnd); dot((0.1, 1.8), cgnd)
+  wire(((0.1, 1.8), (0.1, 0.85), (4.6, 0.85)), cgnd)
   // BMS
   rect((4.6, 0.3), (7.0, 3.0), stroke: 0.8pt + ink, fill: rgb("#DCE6F5"))
   content((5.8, 2.55), lbl([*Protección 1S*], size: 6.2pt))
@@ -264,7 +282,6 @@
   content((4.85, 1.75), mono("B+", size: 5.2pt)); content((4.85, 0.85), mono("B−", size: 5.2pt))
   content((6.75, 1.75), mono("P+", size: 5.2pt)); content((6.75, 0.85), mono("P−", size: 5.2pt))
   wire(((3.6, 2.5), (4.2, 2.5), (4.2, 1.75), (4.6, 1.75)), cbat)
-  wire(((4.6, 0.6), (4.6, 0.85)), cgnd)
   // PTC
   wire(((7.0, 1.75), (7.4, 1.75)), cbat)
   rect((7.4, 1.55), (8.2, 1.95), stroke: 0.8pt + ink, fill: white)
@@ -274,7 +291,7 @@
   wire(((7.0, 0.85), (9.2, 0.85)), cgnd)
   // JST
   rect((9.2, 0.55), (10.0, 2.05), stroke: 0.8pt + ink, fill: luma(235))
-  content((9.6, 2.35), lbl([*JST PH 2.0*], size: 6pt))
+  content((9.6, 2.6), lbl([*JST PH 2.0*], size: 6pt)); content((9.6, 2.3), lbl("al zócalo P2", size: 5.6pt))
   content((9.6, 1.75), mono("+", size: 6pt)); content((9.6, 0.85), mono("−", size: 6pt))
   // TTGO
   rect((10.7, 0.0), (14.1, 3.6), stroke: 0.9pt + ink, fill: rgb("#F5F5F3"), radius: 0.12)
@@ -287,5 +304,112 @@
   content((12.4, 2.45), lbl("carga USB 500 mA", size: 5.2pt, fill: ink-soft))
   // Avisos
   content((0.1, -0.5), anchor: "west", lbl([*H1-5V sin conectar* · J2 (12 V) libre · sin reductor, D1 ni D2], size: 6pt, fill: rgb("#B42318")))
-  content((0.1, -0.95), anchor: "west", lbl("La caja del emisor lleva tapones TPU en los pasos de pH y 12V", size: 6pt, fill: ink-soft))
+  content((0.1, -0.95), anchor: "west", lbl([*Antes de enchufar el JST*: el hilo negro del cable debe pitar con el pin GND de la TTGO; el rojo, no], size: 6pt, fill: rgb("#B42318")))
+  content((0.1, -1.4), anchor: "west", lbl("La caja del emisor lleva tapones TPU en los pasos de pH y 12V", size: 6pt, fill: ink-soft))
 })
+
+// ---------------------------------------------------------------------------
+// Distribución de la placa perforada de 24 × 10 agujeros. Los datos están en
+// assets/placa_conexiones.json y placa_check.py comprueba que cumplan el esquema.
+// ---------------------------------------------------------------------------
+#let placa-datos = json("assets/placa_conexiones.json")
+#let placa-conexiones(cara: "componentes") = {
+  let d = placa-datos
+  let atras = cara == "soldadura"
+  let red-color = ("12V": c12v, "12V_ENT": rgb("#B45309"), "GND": cgnd, "SIG": cph.lighten(35%), "IO39": cph,
+    "3V3": c3v, "IO4": cdq, "OUT+": c5v.lighten(30%), "5V": c5v, "IO12": csw, "IO36": chum)
+  let e = 1.55 // escala sobre el tamaño real
+  let paso = d.paso * e
+  let (an, al) = (d.largo * e, d.ancho * e)
+  let x0 = (an - (d.columnas - 1) * paso) / 2
+  let y0 = (al - (d.filas - 1) * paso) / 2
+  let letras = "ABCDEFGHIJ"
+  canvas(length: 1mm, {
+    import draw: *
+    // Posición de un agujero; por la cara de soldadura la placa se ve volteada de izquierda a derecha
+    let xy(h) = {
+      let f = letras.position(h.first())
+      let c = int(h.slice(1)) - 1
+      let x = x0 + c * paso
+      (if atras { an - x } else { x }, al - y0 - f * paso)
+    }
+    let etq(p, body, size: 5.4pt, fill: ink, anchor: "center", weight: "bold") = content(p, anchor: anchor, lbl(body, size: size, fill: fill, weight: weight))
+    rect((0, 0), (an, al), radius: 1.6, stroke: 0.9pt + ink, fill: rgb("#F4F7F3"))
+    for cx in (2 * e, an - 2 * e) { for cy in (2 * e, al - 2 * e) { circle((cx, cy), radius: 1 * e, stroke: 0.7pt + ink, fill: white) } }
+    for f in range(d.filas) {
+      let h = letras.at(f) + "1"
+      etq((-2.4, xy(h).at(1)), letras.at(f), size: 5.6pt, fill: ink-soft, weight: "regular")
+      for c in range(d.columnas) { circle(xy(letras.at(f) + str(c + 1)), radius: 0.62, stroke: 0.35pt + luma(150), fill: white) }
+    }
+    for c in range(d.columnas) { etq((xy("A" + str(c + 1)).at(0), -2.0), str(c + 1), size: 5pt, fill: ink-soft, weight: "regular") }
+
+    if atras {
+      for p in d.pistas { line(..p.puntos.map(xy), stroke: (paint: red-color.at(p.red), thickness: 2.4pt, cap: "round", join: "round")) }
+      let marca(h, r) = circle(xy(h), radius: 1.05, fill: red-color.at(r), stroke: 0.4pt + white)
+      for g in d.borneras + d.pines { for p in g.pines { marca(p.at(0), p.at(2)) } }
+      for q in d.componentes { marca(..q.a); marca(..q.k) }
+      for h in d.hilos { marca(h.at(0), h.at(2)) }
+      for g in d.borneras {
+        let (a, b) = (xy(g.pines.first().at(0)), xy(g.pines.last().at(0)))
+        etq(((a.at(0) + b.at(0)) / 2, -5.0), g.ref + " · " + g.titulo, size: 6.4pt)
+      }
+      let h1 = d.pines.at(0)
+      for p in h1.pines { etq((-5.2, xy(p.at(0)).at(1)), p.at(1), anchor: "east", fill: red-color.at(p.at(2))) }
+      let a = xy("C18"); etq((a.at(0) + 1.5, a.at(1)), "H2", anchor: "west", size: 6pt)
+    } else {
+      // borneras
+      for g in d.borneras {
+        let P = g.pines.map(p => xy(p.at(0)))
+        rect((P.first().at(0) - paso, P.first().at(1) - 3.8 * e), (P.last().at(0) + paso, P.first().at(1) + 3.8 * e), stroke: 0.8pt + ink, fill: rgb("#CFE5D7"))
+        for (i, p) in g.pines.enumerate() {
+          circle(P.at(i), radius: 1.7 * e, stroke: 0.6pt + ink, fill: white)
+          etq((P.at(i).at(0), P.at(i).at(1) - 0.02), text(fill: red-color.at(p.at(2)))[#p.at(1).replace("-", "−")], size: 5pt)
+        }
+        etq(((P.first().at(0) + P.last().at(0)) / 2, -5.0), g.ref + " · " + g.titulo, size: 6.4pt)
+      }
+      // pines
+      for g in d.pines {
+        for p in g.pines {
+          let (x, y) = xy(p.at(0))
+          rect((x - paso / 2, y - paso / 2), (x + paso / 2, y + paso / 2), stroke: 0.6pt + ink, fill: rgb("#DEDEDA"))
+          rect((x - 0.6, y - 0.6), (x + 0.6, y + 0.6), stroke: none, fill: red-color.at(p.at(2)))
+          if g.ref == "H1" { etq((an + 1.6, y), p.at(1), anchor: "west", fill: red-color.at(p.at(2)), size: 6pt) }
+          else { rect((x - paso / 2, y - paso * 1.3), (x + paso / 2, y - paso * 0.62), stroke: none, fill: rgb("#F4F7F3")); etq((x, y - paso * 0.95), p.at(1), fill: red-color.at(p.at(2)), size: 4.6pt) }
+        }
+      }
+      let (hx, hy) = xy("A24"); etq((an + 1.6, al + 2.2), "H1 · TTGO", anchor: "west", size: 6.4pt)
+      let (qx, qy) = xy("C20"); rect((qx - 6, qy + paso * 0.62), (qx + 6, qy + paso * 1.38), stroke: none, fill: rgb("#F4F7F3")); etq((qx, qy + paso * 1.0), "H2 · YL-38", size: 6pt)
+      // diodos, resistencias y puente
+      for q in d.componentes {
+        let (a, b) = (xy(q.a.at(0)), xy(q.k.at(0)))
+        let horiz = calc.abs(a.at(1) - b.at(1)) < 0.01
+        let m = ((a.at(0) + b.at(0)) / 2, (a.at(1) + b.at(1)) / 2)
+        if q.tipo == "puente" {
+          line(a, b, stroke: (paint: cgnd, thickness: 1.8pt, cap: "round"))
+        } else {
+          line(a, b, stroke: 1pt + luma(110))
+          let (l, w) = if q.tipo == "diodo" { (2.7 * e, 1.35 * e) } else { (3.2 * e, 1.15 * e) }
+          let caja(u0, u1, fill) = if horiz { rect((m.at(0) + u0, m.at(1) - w), (m.at(0) + u1, m.at(1) + w), stroke: 0.7pt + ink, fill: fill) } else { rect((m.at(0) - w, m.at(1) + u0), (m.at(0) + w, m.at(1) + u1), stroke: 0.7pt + ink, fill: fill) }
+          caja(-l, l, if q.tipo == "diodo" { rgb("#3A3F3C") } else { rgb("#EADFC4") })
+          if q.tipo == "diodo" { // la banda va del lado del cátodo
+            let s = if horiz { if b.at(0) > a.at(0) { 1 } else { -1 } } else { if b.at(1) > a.at(1) { 1 } else { -1 } }
+            let (u, v) = (s * l * 0.55, s * l * 0.82)
+            caja(calc.min(u, v), calc.max(u, v), rgb("#E4E6E4"))
+          }
+          let col = if q.tipo == "diodo" { white } else { ink }
+          let desp = if q.tipo == "diodo" { let s = if horiz { if b.at(0) > a.at(0) { 1 } else { -1 } } else { if b.at(1) > a.at(1) { 1 } else { -1 } }; -s * l * 0.25 } else { 0 }
+          content(if horiz { (m.at(0) + desp, m.at(1)) } else { (m.at(0), m.at(1) + desp) }, angle: if horiz { 0deg } else { 90deg }, lbl(q.ref, size: 5.6pt, weight: "bold", fill: col))
+        }
+        for h in (q.a, q.k) { circle(xy(h.at(0)), radius: 0.8, fill: red-color.at(h.at(1)), stroke: 0.4pt + white) }
+      }
+      // hilos hacia el reductor
+      for h in d.hilos {
+        let (x, y) = xy(h.at(0))
+        line((x, y), (x, al + 2.2), stroke: 1.3pt + red-color.at(h.at(2)))
+        circle((x, y), radius: 0.85, fill: red-color.at(h.at(2)), stroke: 0.4pt + white)
+        etq((x, al + 3.7), h.at(1).replace("-", "−"), size: 5.2pt, fill: red-color.at(h.at(2)))
+      }
+      etq(((xy("A2").at(0) + xy("A8").at(0)) / 2, al + 6.4), "al reductor", size: 6pt)
+    }
+  })
+}
